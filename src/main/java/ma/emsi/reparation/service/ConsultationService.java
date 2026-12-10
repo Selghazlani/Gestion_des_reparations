@@ -1,0 +1,73 @@
+
+package ma.emsi.reparation.service;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import ma.emsi.reparation.dao.CaisseDao;
+import ma.emsi.reparation.dao.TransactionCaisseDao;
+import ma.emsi.reparation.dao.PretDao;
+import ma.emsi.reparation.dao.RemboursementPretDao;
+
+import ma.emsi.reparation.entity.Caisse;
+import ma.emsi.reparation.entity.TransactionCaisse;
+import ma.emsi.reparation.entity.Pret;
+import ma.emsi.reparation.entity.RemboursementPret;
+
+public class ConsultationService {
+
+	private final CaisseDao caisseDao = new CaisseDao();
+	private final TransactionCaisseDao transactionDao =
+			new TransactionCaisseDao();
+	private final PretDao pretDao = new PretDao();
+	private final RemboursementPretDao remboursementDao =
+			new RemboursementPretDao();
+
+	// Consulter le solde actuel
+	public BigDecimal consulterSolde(Long idReparateur) {
+
+		Caisse caisse = caisseDao.trouverParReparateurId(idReparateur);
+
+		if (caisse == null) {
+			throw new IllegalArgumentException("Caisse introuvable.");
+		}
+
+		return caisse.getSoldeActuel();
+	}
+
+	// Consulter l'historique des transactions
+	public List<TransactionCaisse> consulterHistorique(Long idReparateur) {
+
+		Caisse caisse = caisseDao.trouverParReparateurId(idReparateur);
+
+		if (caisse == null) {
+			throw new IllegalArgumentException("Caisse introuvable.");
+		}
+
+		return transactionDao.trouverParCaisseId(caisse.getIdCaisse());
+	}
+
+	// Consulter les prêts accordés
+	public List<Pret> consulterPretsAccordes(Long idReparateur) {
+		return pretDao.trouverPretsAccordes(idReparateur);
+	}
+
+	// Consulter les prêts reçus
+	public List<Pret> consulterPretsRecus(Long idReparateur) {
+		return pretDao.trouverPretsRecus(idReparateur);
+	}
+
+	// Consulter les prêts encore en cours
+	public List<Pret> consulterPretsEnCours(Long idReparateur) {
+		return pretDao.trouverPretsEnCours(idReparateur);
+	}
+
+	// Consulter l'historique des remboursements d'un prêt
+	public List<RemboursementPret> consulterRemboursements(Long idPret) {
+		return remboursementDao.trouverParPretId(idPret);
+	}
+	// Consultation globale réservée au propriétaire
+	public List<Caisse> consulterToutesLesCaisses() {
+		return caisseDao.trouverToutesLesCaisses();
+	}
+}

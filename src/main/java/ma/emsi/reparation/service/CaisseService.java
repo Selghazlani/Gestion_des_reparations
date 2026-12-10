@@ -1,0 +1,106 @@
+
+package ma.emsi.reparation.service;
+
+import java.math.BigDecimal;
+
+import org.hibernate.Session;
+import org.hibernate.Transaction;
+
+import ma.emsi.reparation.HibernateUtil;
+import ma.emsi.reparation.entity.Caisse;
+import ma.emsi.reparation.entity.TransactionCaisse;
+import ma.emsi.reparation.entity.TypeTransaction;
+
+public class CaisseService {
+
+    public void ajouterRecette(Long idReparateur,
+                               BigDecimal montant,
+                               String description) {
+
+        enregistrerMouvement(
+            idReparateur, montant, description, TypeTransaction.RECETTE
+        );
+    }
+
+    public void enregistrerDepense(Long idReparateur,
+                                   BigDecimal montant,
+                                   String description) {
+
+        enregistrerMouvement(
+            idReparateur, montant, description, TypeTransaction.DEPENSE
+        );
+    }
+
+
+private void enregistrerMouvement(Long idReparateur,
+                                  BigDecimal montant,
+                                  String description,
+                                  TypeTransaction type) {
+
+    if (montant == null || montant.compareTo(BigDecimal.ZERO) <= 0) {
+        throw new IllegalArgumentException(
+            "Le montant doit être strictement positif."
+        );
+    }
+
+    try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+
+        Transaction transaction = session.beginTransaction();
+
+        try {
+            Caisse caisse = session.createQuery(
+                    "FROM Caisse c WHERE c.idReparateur = :id",
+                    Caisse.class)
+                    .setParameter("id", idReparateur)
+                    .uniqueResult();
+
+            if (caisse == null) {
+                throw new IllegalArgumentException(
+                    "Aucune caisse trouvée pour ce réparateur."
+                );
+            }
+
+            BigDecimal nouveauSolde;
+
+            if (type == TypeTransaction.RECETTE) {
+
+                nouveauSolde = caisse.getSoldeActuel().add(montant);
+
+            } else {
+
+                if (caisse.getSoldeActuel().compareTo(montant) < 0) {
+                    throw new IllegalArgumentException(
+                        "Solde insuffisant pour effectuer cette dépense."
+                    );
+                }
+
+                nouveauSolde = caisse.getSoldeActuel().subtract(montant);
+            }
+
+            caisse.setSoldeActuel(nouveauSolde);
+
+            TransactionCaisse mouvement = new TransactionCaisse();
+            mouvement.setMontant(montant);
+            mouvement.setTypeTransaction(type);
+            mouvement.setDescription(description);
+            mouvement.setIdCaisse(caisse.getIdCaisse());
+
+            session.save(mouvement);
+
+            transaction.commit();
+
+        } catch (Exception e) {
+
+            if (transaction.isActive()) {
+                transaction.rollback();
+            }
+
+            throw new RuntimeException(
+                "Erreur lors de l'enregistrement du mouvement : "
+                + e.getMessage(), e
+            );
+        }
+    }
+}
+
+}
