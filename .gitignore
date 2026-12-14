@@ -1,0 +1,20 @@
+# Maven
+target/
+
+# Eclipse (fichiers régénérés à l'import Maven)
+.project
+.classpath
+.settings/
+bin/
+
+# IntelliJ / VS Code
+.idea/
+*.iml
+.vscode/
+
+# Système
+.DS_Store
+Thumbs.db
+
+hibernate.cfg.xml
+.env

@@ -1,0 +1,223 @@
+package ma.emsi.reparation.tickets.service;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import ma.emsi.reparation.tickets.domain.Appareil;
+import ma.emsi.reparation.tickets.domain.Client;
+import ma.emsi.reparation.tickets.domain.StatutAppareil;
+import ma.emsi.reparation.tickets.domain.Ticket;
+import ma.emsi.reparation.tickets.repository.InMemoryTicketRepository;
+import ma.emsi.reparation.tickets.service.TicketService.SaisieAppareil;
+
+class TicketServiceTest {
+
+    private static final Long REP = 1L;
+    private static final SaisieAppareil PC = new SaisieAppareil("PC portable", "HP", "ProBook", "SN-1", "Carte mère", "Ne démarre pas");
+    private static final SaisieAppareil ECRAN = new SaisieAppareil("Écran", "Dell", "P2422H", "SN-2", "Écran / affichage", "Pas d'image");
+
+    private TicketService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new TicketService(new InMemoryTicketRepository(), new GenerateurCodeSuivi());
+    }
+
+    private Ticket creer(List<SaisieAppareil> appareils, String cout, String avance) {
+        return service.creerTicket(new Client("Benali", "Ahmed", "0612345678"), REP, appareils,
+                new BigDecimal(cout), new BigDecimal(avance));
+    }
+
+    // ---------- Code de suivi ----------
+
+    @Test
+    void codeDeSuiviAuBonFormatEtValide() {
+        Clock fixe = Clock.fixed(Instant.parse("2026-12-13T10:00:00Z"), ZoneId.of("UTC"));
+        String code = new GenerateurCodeSuivi(new Random(42), fixe).generer();
+        assertTrue(code.matches("REP-261213-[0-9A-HJKMNP-TV-Z]{6}"), code);
+        assertTrue(GenerateurCodeSuivi.estValide(code));
+    }
+
+    @Test
+    void touteFauteDeFrappeSurUnCaractereEstDetectee() {
+        GenerateurCodeSuivi g = new GenerateurCodeSuivi();
+        for (int n = 0; n < 200; n++) {
+            String code = g.generer();
+            for (int i = 11; i < code.length(); i++) {
+                for (char ch : GenerateurCodeSuivi.ALPHABET.toCharArray()) {
+                    if (ch == code.charAt(i)) continue;
+                    String faute = code.substring(0, i) + ch + code.substring(i + 1);
+                    assertFalse(GenerateurCodeSuivi.estValide(faute), faute);
+                }
+            }
+        }
+    }
+
+    @Test
+    void nouveauTirageEnCasDeCollision() {
+        Set<String> pris = new HashSet<>();
+        pris.add(new GenerateurCodeSuivi(new Random(1), Clock.systemDefaultZone()).generer());
+        String code = new GenerateurCodeSuivi(new Random(1), Clock.systemDefaultZone()).genererUnique(pris::contains);
+        assertFalse(pris.contains(code));
+    }
+
+    @Test
+    void saisieEnMinusculesEtConfusionsCorrigees() {
+        Ticket t = creer(List.of(PC), "500", "0");
+        String tape = t.getCodeSuivi().toLowerCase().replace('0', 'o');
+        assertEquals(t.getCodeSuivi(), service.rechercherParCode(tape).getCodeSuivi());
+    }
+
+    // ---------- Relation 1-N ----------
+
+    @Test
+    void unTicketPeutContenirPlusieursAppareils() {
+        Ticket t = creer(List.of(PC, ECRAN), "900", "300");
+        assertEquals(2, t.getAppareils().size());
+        service.ajouterAppareil(t.getCodeSuivi(), new SaisieAppareil("Imprimante", "Canon", "", "SN-3", "Autre", "Bourrage"));
+        assertEquals(3, service.rechercherParCode(t.getCodeSuivi()).getAppareils().size());
+    }
+
+    @Test
+    void ticketSansAppareilRefuse() {
+        assertThrows(IllegalArgumentException.class, () -> creer(List.of(), "0", "0"));
+    }
+
+    @Test
+    void numeroDeSerieEnDoubleRefuse() {
+        assertThrows(IllegalArgumentException.class, () -> creer(List.of(PC,
+                new SaisieAppareil("PC portable", "HP", "", "sn-1", "Autre", "x")), "0", "0"));
+    }
+
+    @Test
+    void retraitInterditPourDernierAppareilOuAppareilTermine() {
+        Ticket t = creer(List.of(PC, ECRAN), "0", "0");
+        String pc = t.getAppareils().get(0).getId();
+        service.changerStatut(t.getCodeSuivi(), pc, StatutAppareil.TERMINE, "");
+        assertThrows(IllegalStateException.class, () -> service.retirerAppareil(t.getCodeSuivi(), pc));
+        Ticket seul = creer(List.of(ECRAN), "0", "0");
+        assertThrows(IllegalStateException.class,
+                () -> service.retirerAppareil(seul.getCodeSuivi(), seul.getAppareils().get(0).getId()));
+    }
+
+    @Test
+    void modifierLesInformationsDUnAppareil() {
+        Ticket t = creer(List.of(PC), "0", "0");
+        String id = t.getAppareils().get(0).getId();
+        service.modifierAppareil(t.getCodeSuivi(), id,
+                new SaisieAppareil("PC portable", "HP", "EliteBook", "SN-1", "Batterie / alimentation", "Ne charge pas"));
+        Appareil a = service.rechercherParCode(t.getCodeSuivi()).getAppareils().get(0);
+        assertEquals("EliteBook", a.getModele());
+        assertEquals("Batterie / alimentation", a.getTypeProbleme());
+    }
+
+    // ---------- Workflow ----------
+
+    @Test
+    void parcoursCompletDuWorkflow() {
+        Ticket t = creer(List.of(PC), "500", "500");
+        String code = t.getCodeSuivi();
+        String id = t.getAppareils().get(0).getId();
+        service.changerStatut(code, id, StatutAppareil.BLOQUE, "Attente carte mère");
+        service.changerStatut(code, id, StatutAppareil.EN_COURS, "Pièce reçue");
+        service.changerStatut(code, id, StatutAppareil.TERMINE, "");
+        Appareil a = service.changerStatut(code, id, StatutAppareil.LIVRE, "Remis au client").getAppareils().get(0);
+        assertEquals(StatutAppareil.LIVRE, a.getStatut());
+        assertEquals(5, a.getHistorique().size());
+        assertThrows(IllegalStateException.class, () -> service.modifierAppareil(code, id, PC));
+    }
+
+    @Test
+    void transitionsInterditesRefusees() {
+        Ticket t = creer(List.of(PC), "0", "0");
+        String code = t.getCodeSuivi();
+        String id = t.getAppareils().get(0).getId();
+        assertThrows(IllegalStateException.class, () -> service.changerStatut(code, id, StatutAppareil.LIVRE, ""));
+        service.changerStatut(code, id, StatutAppareil.ANNULE, "Client renonce");
+        assertThrows(IllegalStateException.class, () -> service.changerStatut(code, id, StatutAppareil.EN_COURS, ""));
+    }
+
+    @Test
+    void blocageSansRaisonRefuse() {
+        Ticket t = creer(List.of(PC), "0", "0");
+        assertThrows(IllegalArgumentException.class, () -> service.changerStatut(
+                t.getCodeSuivi(), t.getAppareils().get(0).getId(), StatutAppareil.BLOQUE, " "));
+    }
+
+    @Test
+    void statutGlobalDeduitDesAppareils() {
+        Ticket t = creer(List.of(PC, ECRAN), "0", "0");
+        String code = t.getCodeSuivi();
+        String pc = t.getAppareils().get(0).getId();
+        String ecran = t.getAppareils().get(1).getId();
+        assertEquals(StatutAppareil.EN_COURS, t.calculerStatutGlobal());
+        service.changerStatut(code, pc, StatutAppareil.BLOQUE, "Pièce");
+        assertEquals(StatutAppareil.BLOQUE, service.rechercherParCode(code).calculerStatutGlobal());
+        service.changerStatut(code, pc, StatutAppareil.ANNULE, "Trop cher");
+        service.changerStatut(code, ecran, StatutAppareil.TERMINE, "");
+        assertEquals(StatutAppareil.TERMINE, service.rechercherParCode(code).calculerStatutGlobal());
+        service.changerStatut(code, ecran, StatutAppareil.LIVRE, "");
+        assertEquals(StatutAppareil.LIVRE, service.rechercherParCode(code).calculerStatutGlobal());
+    }
+
+    @Test
+    void annulerTicketNAnnuleQueCeQuiEstAnnulable() {
+        Ticket t = creer(List.of(PC, ECRAN), "0", "0");
+        service.changerStatut(t.getCodeSuivi(), t.getAppareils().get(0).getId(), StatutAppareil.TERMINE, "");
+        Ticket a = service.annulerTicket(t.getCodeSuivi(), "Client injoignable");
+        assertEquals(StatutAppareil.TERMINE, a.getAppareils().get(0).getStatut());
+        assertEquals(StatutAppareil.ANNULE, a.getAppareils().get(1).getStatut());
+    }
+
+    // ---------- Montants ----------
+
+    @Test
+    void montantRestantEtPaiements() {
+        Ticket t = creer(List.of(PC), "850", "300");
+        assertEquals(new BigDecimal("550"), t.calculerMontantRestant());
+        service.enregistrerPaiement(t.getCodeSuivi(), new BigDecimal("200"));
+        assertEquals(new BigDecimal("350"), service.rechercherParCode(t.getCodeSuivi()).calculerMontantRestant());
+        assertThrows(IllegalArgumentException.class,
+                () -> service.enregistrerPaiement(t.getCodeSuivi(), new BigDecimal("1000")));
+    }
+
+    @Test
+    void avanceSuperieureAuCoutRefusee() {
+        assertThrows(IllegalArgumentException.class, () -> creer(List.of(PC), "100", "200"));
+    }
+
+    @Test
+    void livraisonImpossibleTantQueReste() {
+        Ticket t = creer(List.of(PC), "500", "100");
+        String code = t.getCodeSuivi();
+        String id = t.getAppareils().get(0).getId();
+        service.changerStatut(code, id, StatutAppareil.TERMINE, "");
+        assertThrows(IllegalStateException.class, () -> service.changerStatut(code, id, StatutAppareil.LIVRE, ""));
+        service.enregistrerPaiement(code, new BigDecimal("400"));
+        assertEquals(StatutAppareil.LIVRE, service.changerStatut(code, id, StatutAppareil.LIVRE, "").getAppareils().get(0).getStatut());
+    }
+
+    // ---------- Mes tickets ----------
+
+    @Test
+    void consulterMesTicketsFiltreParReparateurEtStatut() {
+        Ticket a = creer(List.of(PC), "0", "0");
+        service.creerTicket(new Client("Idrissi", "Sara", "0698765432"), 2L, List.of(ECRAN), BigDecimal.ZERO, BigDecimal.ZERO);
+        service.changerStatut(a.getCodeSuivi(), a.getAppareils().get(0).getId(), StatutAppareil.BLOQUE, "x");
+        assertEquals(1, service.consulterMesTickets(REP, null).size());
+        assertEquals(1, service.consulterMesTickets(REP, StatutAppareil.BLOQUE).size());
+        assertEquals(0, service.consulterMesTickets(REP, StatutAppareil.TERMINE).size());
+        assertEquals(2, service.listerTous().size());
+    }
+}

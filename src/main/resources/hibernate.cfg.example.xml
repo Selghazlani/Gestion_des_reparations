@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE hibernate-configuration PUBLIC
+        "-//Hibernate/Hibernate Configuration DTD 3.0//EN"
+        "http://www.hibernate.org/dtd/hibernate-configuration-3.0.dtd">
+
+<!--
+  Copier ce fichier en hibernate.cfg.xml (même dossier) puis adapter si besoin.
+  Les identifiants ci-dessous correspondent au docker-compose.yml (base de développement).
+  hibernate.cfg.xml est ignoré par Git : ne jamais le commit.
+-->
+<hibernate-configuration>
+    <session-factory>
+
+        <!-- Connexion MySQL (docker compose up -d) -->
+        <property name="hibernate.connection.driver_class">com.mysql.cj.jdbc.Driver</property>
+        <property name="hibernate.connection.url">jdbc:mysql://localhost:3307/gestion_reparation</property>
+        <property name="hibernate.connection.username">reparation</property>
+        <property name="hibernate.connection.password">reparation</property>
+
+        <!-- Configuration Hibernate -->
+        <property name="hibernate.dialect">org.hibernate.dialect.MySQL8Dialect</property>
+        <property name="hibernate.show_sql">false</property>
+        <property name="hibernate.hbm2ddl.auto">update</property>
+
+        <!-- Partie 2 : tickets de réparation + multi-appareils -->
+        <mapping class="ma.emsi.reparation.tickets.domain.Client"/>
+        <mapping class="ma.emsi.reparation.tickets.domain.Ticket"/>
+        <mapping class="ma.emsi.reparation.tickets.domain.Appareil"/>
+        <mapping class="ma.emsi.reparation.tickets.domain.HistoriqueStatut"/>
+
+    </session-factory>
+</hibernate-configuration>
