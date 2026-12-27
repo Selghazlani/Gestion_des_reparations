@@ -19,7 +19,7 @@
     -->
 
     <groupId>ma.emsi.reparation</groupId>
-    <artifactId>gestion-reparations</artifactId>
+    <artifactId>tickets-reparation</artifactId>
     <version>1.0-SNAPSHOT</version>
     <name>Gestion des réparations — tickets + multi-appareils</name>
 
