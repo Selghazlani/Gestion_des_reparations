@@ -1,0 +1,20 @@
+@startuml
+left to right direction
+actor "Propriétaire" as P
+rectangle "Gestion boutique et statistiques" {
+  usecase "Consulter tableau de bord" as UC1
+  usecase "Filtrer par période" as UC2
+  usecase "Consulter rapport financier" as UC3
+  usecase "Calculer parts financières" as UC4
+  usecase "Actualiser données" as UC5
+  usecase "Vérifier accès propriétaire" as UC6
+}
+P --> UC1
+P --> UC2
+P --> UC3
+P --> UC5
+UC1 ..> UC6 : <<include>>
+UC3 ..> UC6 : <<include>>
+UC3 ..> UC4 : <<include>>
+UC5 ..> UC6 : <<include>>
+@enduml

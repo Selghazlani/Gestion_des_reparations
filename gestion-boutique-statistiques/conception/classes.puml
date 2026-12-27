@@ -1,0 +1,90 @@
+@startuml
+skinparam classAttributeIconSize 0
+package entity {
+ class Boutique {
+  + idBoutique : long
+  + nom : String
+  + idProprietaire : long
+  + pourcentageProprietaire : BigDecimal
+ }
+ class Periode {
+  + debut : LocalDate
+  + fin : LocalDate
+ }
+ class StatistiquesReparateur {
+  + idReparateur : long
+  + recettes : BigDecimal
+  + depenses : BigDecimal
+  + soldeActuel : BigDecimal
+  + tickets : long
+  + coutTotal : BigDecimal
+  + montantPaye : BigDecimal
+  + resultatNet() : BigDecimal
+  + nombreAppareils() : long
+ }
+ enum StatutAppareil {
+ EN_COURS
+ BLOQUE
+ TERMINE
+ LIVRE
+ ANNULE
+ }
+ class PartFinanciere {
+  + idReparateur : long
+  + baseRepartition : BigDecimal
+  + partProprietaire : BigDecimal
+  + partReparateur : BigDecimal
+ }
+ class RapportBoutique {
+  + recettes : BigDecimal
+  + depenses : BigDecimal
+  + soldeActuel : BigDecimal
+  + tickets : long
+  + resultatNet() : BigDecimal
+  + partProprietaire() : BigDecimal
+  + partReparateurs() : BigDecimal
+ }
+ RapportBoutique --> "1" Boutique
+ RapportBoutique --> "1" Periode
+ RapportBoutique *-- "0..*" StatistiquesReparateur
+ RapportBoutique *-- "0..*" PartFinanciere
+ StatistiquesReparateur --> StatutAppareil
+}
+package dao {
+ interface StatistiquesDao {
+  + charger(id, periode) : Donnees
+ }
+ class StatistiquesDaoMySQL
+ class StatistiquesDaoMemoire
+ class BoutiqueDao {
+  + trouver(connexion, id) : Boutique
+ }
+ class ConnexionMySQL
+ StatistiquesDao <|.. StatistiquesDaoMySQL
+ StatistiquesDao <|.. StatistiquesDaoMemoire
+ StatistiquesDaoMySQL --> BoutiqueDao
+ StatistiquesDaoMySQL ..> ConnexionMySQL
+}
+package service {
+ class StatistiquesService {
+  + genererRapport(id, role, periode) : RapportBoutique
+ }
+ class CalculateurParts {
+  + calculer(id, net, pourcentage) : PartFinanciere
+ }
+ StatistiquesService --> StatistiquesDao
+ StatistiquesService --> CalculateurParts
+ StatistiquesService ..> RapportBoutique
+ CalculateurParts ..> PartFinanciere
+}
+package presentation {
+ class GestionBoutiqueApp
+ class GestionBoutiqueFrame
+ class TableauDeBordPanel
+ class RapportFinancierPanel
+ GestionBoutiqueApp ..> GestionBoutiqueFrame
+ GestionBoutiqueFrame --> StatistiquesService
+ GestionBoutiqueFrame *-- TableauDeBordPanel
+ GestionBoutiqueFrame *-- RapportFinancierPanel
+}
+@enduml

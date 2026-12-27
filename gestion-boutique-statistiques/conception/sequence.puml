@@ -1,0 +1,28 @@
+@startuml
+actor "Propriétaire" as P
+participant "GestionBoutiqueFrame" as F
+participant "StatistiquesService" as S
+participant "StatistiquesDaoMySQL" as D
+database "MySQL partagé" as DB
+participant "CalculateurParts" as C
+P -> F : Sélectionner période / Actualiser
+F -> S : genererRapport(idSession, role, periode)
+S -> S : Contrôler rôle et période
+alt accès autorisé
+  S -> D : charger(idSession, periode)
+  D -> DB : Vérifier boutique du propriétaire
+  D -> DB : Agréger caisses et mouvements
+  D -> DB : Agréger tickets et appareils
+  DB --> D : Agrégats par réparateur
+  D --> S : Donnees
+  loop chaque réparateur
+    S -> C : calculer(id, net, pourcentage)
+    C --> S : PartFinanciere
+  end
+  S --> F : RapportBoutique
+  F --> P : Afficher indicateurs et rapport
+else accès refusé ou données indisponibles
+  S --> F : Exception
+  F --> P : Message d'erreur
+end
+@enduml
