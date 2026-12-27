@@ -1,4 +1,4 @@
-package ma.emsi.reparation.gestionreparations.service;
+package service;
 
 import java.security.SecureRandom;
 import java.time.Clock;

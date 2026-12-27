@@ -1,4 +1,4 @@
-package ma.emsi.reparation.gestionreparations.entity;
+package entity;
 
 import java.util.Collections;
 import java.util.EnumSet;

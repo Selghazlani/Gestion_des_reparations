@@ -1,4 +1,4 @@
-package ma.emsi.reparation.gestionreparations.presentation;
+package presentation;
 
 import java.awt.Color;
 import java.awt.Component;
@@ -11,7 +11,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JTable;
 import javax.swing.table.DefaultTableCellRenderer;
 
-import ma.emsi.reparation.gestionreparations.entity.StatutAppareil;
+import entity.StatutAppareil;
 
 final class UiUtils {
 

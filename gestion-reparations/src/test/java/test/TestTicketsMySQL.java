@@ -1,16 +1,15 @@
-package ma.emsi.reparation.gestionreparations;
+package test;
 
 import java.math.BigDecimal;
 import java.util.List;
 
-import ma.emsi.reparation.gestionreparations.dao.HibernateUtil;
-
-import ma.emsi.reparation.gestionreparations.entity.Appareil;
-import ma.emsi.reparation.gestionreparations.entity.Client;
-import ma.emsi.reparation.gestionreparations.entity.StatutAppareil;
-import ma.emsi.reparation.gestionreparations.entity.Ticket;
-import ma.emsi.reparation.gestionreparations.service.TicketService;
-import ma.emsi.reparation.gestionreparations.service.TicketService.SaisieAppareil;
+import dao.HibernateUtil;
+import entity.Appareil;
+import entity.Client;
+import entity.StatutAppareil;
+import entity.Ticket;
+import service.TicketService;
+import service.TicketService.SaisieAppareil;
 
 /**
  * Vérification de bout en bout avec la vraie base MySQL (lancer « docker compose up -d » avant).

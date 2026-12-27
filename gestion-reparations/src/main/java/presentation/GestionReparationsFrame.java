@@ -1,4 +1,4 @@
-package ma.emsi.reparation.gestionreparations.presentation;
+package presentation;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -8,7 +8,7 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JTabbedPane;
 
-import ma.emsi.reparation.gestionreparations.service.TicketService;
+import service.TicketService;
 
 /**
  * Fenêtre de la partie « Tickets de réparation ».

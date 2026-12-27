@@ -1,4 +1,4 @@
-package ma.emsi.reparation.gestionreparations.dao;
+package dao;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 
-import ma.emsi.reparation.gestionreparations.entity.Ticket;
+import entity.Ticket;
 
 /**
  * Version en mémoire de TicketDao, sans base de données :

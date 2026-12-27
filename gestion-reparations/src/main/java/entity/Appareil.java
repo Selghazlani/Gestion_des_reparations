@@ -1,4 +1,4 @@
-package ma.emsi.reparation.gestionreparations.entity;
+package entity;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;

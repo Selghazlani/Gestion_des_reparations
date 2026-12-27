@@ -1,4 +1,4 @@
-package ma.emsi.reparation.gestionreparations.entity;
+package entity;
 
 import javax.persistence.Column;
 import javax.persistence.Entity;

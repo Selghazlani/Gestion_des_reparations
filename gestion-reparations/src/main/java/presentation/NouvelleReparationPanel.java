@@ -1,4 +1,4 @@
-package ma.emsi.reparation.gestionreparations.presentation;
+package presentation;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -25,10 +25,10 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.AbstractTableModel;
 
-import ma.emsi.reparation.gestionreparations.entity.Client;
-import ma.emsi.reparation.gestionreparations.entity.Ticket;
-import ma.emsi.reparation.gestionreparations.service.TicketService;
-import ma.emsi.reparation.gestionreparations.service.TicketService.SaisieAppareil;
+import entity.Client;
+import entity.Ticket;
+import service.TicketService;
+import service.TicketService.SaisieAppareil;
 
 /** Écran 1 : formulaire « Nouvelle réparation » (un client + N appareils + coût et avance). */
 class NouvelleReparationPanel extends JPanel {

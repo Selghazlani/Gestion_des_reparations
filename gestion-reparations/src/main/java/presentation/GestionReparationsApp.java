@@ -1,14 +1,14 @@
-package ma.emsi.reparation.gestionreparations.presentation;
+package presentation;
 
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
-import ma.emsi.reparation.gestionreparations.dao.HibernateUtil;
-import ma.emsi.reparation.gestionreparations.dao.TicketDaoMemoire;
-import ma.emsi.reparation.gestionreparations.service.GenerateurCodeSuivi;
-import ma.emsi.reparation.gestionreparations.service.TicketService;
+import dao.HibernateUtil;
+import dao.TicketDaoMemoire;
+import service.GenerateurCodeSuivi;
+import service.TicketService;
 
 /**
  * Lancement de la partie « Tickets de réparation » (clic droit → Run As → Java Application).

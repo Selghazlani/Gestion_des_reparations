@@ -1,15 +1,15 @@
-package ma.emsi.reparation.gestionreparations.service;
+package service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
-import ma.emsi.reparation.gestionreparations.entity.Appareil;
-import ma.emsi.reparation.gestionreparations.entity.Client;
-import ma.emsi.reparation.gestionreparations.entity.StatutAppareil;
-import ma.emsi.reparation.gestionreparations.entity.Ticket;
-import ma.emsi.reparation.gestionreparations.dao.TicketDao;
+import dao.TicketDao;
+import entity.Appareil;
+import entity.Client;
+import entity.StatutAppareil;
+import entity.Ticket;
 
 /**
  * Logique métier de la partie « Tickets de réparation + multi-appareils » :

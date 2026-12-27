@@ -1,4 +1,4 @@
-package ma.emsi.reparation.gestionreparations.presentation;
+package presentation;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -27,11 +27,11 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.AbstractTableModel;
 
-import ma.emsi.reparation.gestionreparations.entity.Appareil;
-import ma.emsi.reparation.gestionreparations.entity.HistoriqueStatut;
-import ma.emsi.reparation.gestionreparations.entity.StatutAppareil;
-import ma.emsi.reparation.gestionreparations.entity.Ticket;
-import ma.emsi.reparation.gestionreparations.service.TicketService;
+import entity.Appareil;
+import entity.HistoriqueStatut;
+import entity.StatutAppareil;
+import entity.Ticket;
+import service.TicketService;
 
 /** Écran 2 : gestion des statuts des réparations (tickets, appareils, workflow, historique, paiements). */
 class GestionStatutsPanel extends JPanel {

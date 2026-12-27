@@ -1,4 +1,4 @@
-package ma.emsi.reparation.gestionreparations.dao;
+package dao;
 
 import java.util.List;
 import java.util.Optional;
@@ -6,8 +6,8 @@ import java.util.Optional;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 
-import ma.emsi.reparation.gestionreparations.dao.HibernateUtil;
-import ma.emsi.reparation.gestionreparations.entity.Ticket;
+import dao.HibernateUtil;
+import entity.Ticket;
 
 /**
  * Accès aux données des tickets de réparation (tables ticket, appareil, client, historique_statut).

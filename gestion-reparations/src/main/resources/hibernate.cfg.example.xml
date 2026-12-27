@@ -32,10 +32,10 @@
 		<property name="hibernate.format_sql">true</property>
 		<property name="hibernate.hbm2ddl.auto">update</property>
 
-		<mapping class="ma.emsi.reparation.gestionreparations.entity.Client" />
-		<mapping class="ma.emsi.reparation.gestionreparations.entity.Ticket" />
-		<mapping class="ma.emsi.reparation.gestionreparations.entity.Appareil" />
-		<mapping class="ma.emsi.reparation.gestionreparations.entity.HistoriqueStatut" />
+		<mapping class="entity.Client" />
+		<mapping class="entity.Ticket" />
+		<mapping class="entity.Appareil" />
+		<mapping class="entity.HistoriqueStatut" />
 
 	</session-factory>
 </hibernate-configuration>

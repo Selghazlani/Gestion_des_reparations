@@ -18,3 +18,4 @@ Thumbs.db
 
 hibernate.cfg.xml
 .env
+/.metadata/

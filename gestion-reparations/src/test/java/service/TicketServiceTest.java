@@ -1,4 +1,4 @@
-package ma.emsi.reparation.gestionreparations.service;
+package service;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -14,12 +14,14 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import ma.emsi.reparation.gestionreparations.entity.Appareil;
-import ma.emsi.reparation.gestionreparations.entity.Client;
-import ma.emsi.reparation.gestionreparations.entity.StatutAppareil;
-import ma.emsi.reparation.gestionreparations.entity.Ticket;
-import ma.emsi.reparation.gestionreparations.dao.TicketDaoMemoire;
-import ma.emsi.reparation.gestionreparations.service.TicketService.SaisieAppareil;
+import dao.TicketDaoMemoire;
+import entity.Appareil;
+import entity.Client;
+import entity.StatutAppareil;
+import entity.Ticket;
+import service.GenerateurCodeSuivi;
+import service.TicketService;
+import service.TicketService.SaisieAppareil;
 
 class TicketServiceTest {
 

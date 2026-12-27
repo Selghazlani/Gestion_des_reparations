@@ -1,4 +1,4 @@
-package ma.emsi.reparation.gestionreparations.presentation;
+package presentation;
 
 import java.awt.Component;
 import java.awt.GridBagConstraints;
@@ -13,8 +13,8 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 
-import ma.emsi.reparation.gestionreparations.entity.Appareil;
-import ma.emsi.reparation.gestionreparations.service.TicketService.SaisieAppareil;
+import entity.Appareil;
+import service.TicketService.SaisieAppareil;
 
 /** Sous-formulaire de saisie d'un appareil (formulaire de création + boîtes « ajouter » / « modifier »). */
 class SaisieAppareilPanel extends JPanel {

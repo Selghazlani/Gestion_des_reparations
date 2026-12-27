@@ -1,4 +1,4 @@
-package ma.emsi.reparation.gestionreparations.entity;
+package entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
