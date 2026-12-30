@@ -49,8 +49,12 @@ public class TestErreurs {
                     () -> service.ajouterAppareil(code,
                             new SaisieAppareil("PC portable", "HP", "", "sn-err-1", "Autre", "Doublon")));
 
+            // Ticket entièrement payé : seule la règle de transition peut bloquer
+            Ticket paye = service.creerTicket(new Client("Paye", "Test", "0611223344"), 1L, List.of(ECRAN),
+                    new BigDecimal("200"), new BigDecimal("200"));
             verifierRefus("5. Transition interdite (En cours → Livré)",
-                    () -> service.changerStatut(code, pc, StatutAppareil.LIVRE, ""));
+                    () -> service.changerStatut(paye.getCodeSuivi(), paye.getAppareils().get(0).getIdAppareil(),
+                            StatutAppareil.LIVRE, ""));
 
             verifierRefus("6. Blocage sans raison",
                     () -> service.changerStatut(code, pc, StatutAppareil.BLOQUE, " "));
