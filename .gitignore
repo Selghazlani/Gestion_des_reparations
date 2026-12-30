@@ -1,0 +1,17 @@
+# Maven
+target/
+
+# Eclipse
+.classpath
+.project
+.settings/
+
+# IntelliJ
+.idea/
+*.iml
+
+# Environment and secrets
+.env
+.env.*
+# Local Hibernate configuration (contains credentials)
+/src/main/resources/hibernate.cfg.xml
