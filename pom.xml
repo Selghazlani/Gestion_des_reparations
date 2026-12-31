@@ -13,6 +13,7 @@
     <name>Gestion des reparations</name>
 
     <modules>
+        <module>gestion-commun</module>
         <module>gestion-authentification</module>
         <module>gestion-caisse-prets</module>
         <module>tickets-reparation</module>
