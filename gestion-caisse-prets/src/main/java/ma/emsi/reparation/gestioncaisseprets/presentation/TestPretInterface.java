@@ -4,7 +4,6 @@ import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
 public class TestPretInterface {
-
     public static void main(String[] args) {
 
         SwingUtilities.invokeLater(() -> {
@@ -15,7 +14,7 @@ public class TestPretInterface {
             frame.setSize(600, 350);
             frame.setLocationRelativeTo(null);
 
-            frame.setContentPane(new PretPanel());
+            frame.setContentPane(new PretPanel(1L));
 
             frame.setVisible(true);
         });

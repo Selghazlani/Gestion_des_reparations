@@ -56,4 +56,14 @@ public class TransactionCaisseDao {
                     .getResultList();
         }
     }
+    public List<TransactionCaisse> trouverParTicketId(Long idTicket) {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            return session.createQuery(
+                "FROM TransactionCaisse t WHERE t.idTicket = :id " +
+                "ORDER BY t.dateTransaction DESC",
+                TransactionCaisse.class)
+                .setParameter("id", idTicket)
+                .getResultList();
+        }
+    }
 }

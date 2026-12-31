@@ -1,3 +1,4 @@
+
 package ma.emsi.reparation.gestioncaisseprets.presentation;
 
 import java.awt.BorderLayout;
@@ -12,8 +13,17 @@ import javax.swing.SwingConstants;
 public class MenuPrincipalPanel extends JPanel {
 
     private JTabbedPane onglets;
+    private Long idReparateur;
 
-    public MenuPrincipalPanel() {
+    public MenuPrincipalPanel(Long idReparateur) {
+
+        if (idReparateur == null) {
+            throw new IllegalArgumentException(
+                "L'identifiant du réparateur est obligatoire."
+            );
+        }
+
+        this.idReparateur = idReparateur;
 
         setLayout(new BorderLayout());
 
@@ -34,13 +44,13 @@ public class MenuPrincipalPanel extends JPanel {
         // Onglet 1 : Ma caisse
         onglets.addTab(
             "Ma caisse",
-            new AccueilCaissePanel()
+            new AccueilCaissePanel(this.idReparateur)
         );
 
         // Onglet 2 : Prêts et remboursements
         onglets.addTab(
             "Prêts",
-            new PretPanel()
+            new PretPanel(this.idReparateur)
         );
 
         // Onglet 3 : Consultation propriétaire

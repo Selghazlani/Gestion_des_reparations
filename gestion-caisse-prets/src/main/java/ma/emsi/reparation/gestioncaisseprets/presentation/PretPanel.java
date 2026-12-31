@@ -23,7 +23,16 @@ public class PretPanel extends JPanel {
     
     private JTextField txtIdPretRemboursement;
     private JTextField txtMontantRemboursement;
-    public PretPanel() {
+    private Long idReparateur;
+    public PretPanel(Long idReparateur) {
+
+        if (idReparateur == null) {
+            throw new IllegalArgumentException(
+                "L'identifiant du réparateur est obligatoire."
+            );
+        }
+
+        this.idReparateur = idReparateur;
 
         setLayout(new BorderLayout(15, 15));
         setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
@@ -158,7 +167,7 @@ public class PretPanel extends JPanel {
 
                 PretService service = new PretService();
 
-                service.accorderPret(1L, idEmprunteur, montant);
+                service.accorderPret(idReparateur, idEmprunteur, montant);
 
                 JOptionPane.showMessageDialog(
                     this,
@@ -201,7 +210,7 @@ public class PretPanel extends JPanel {
                 BigDecimal montant = new BigDecimal(montantSaisi);
 
                 RemboursementService service = new RemboursementService();
-                service.rembourser(idPret, montant);
+                service.rembourser(idPret,idReparateur, montant);
 
                 JOptionPane.showMessageDialog(this,
                     "Remboursement effectué avec succès !");
@@ -281,7 +290,7 @@ public class PretPanel extends JPanel {
         PretService service = new PretService();
         modele.setRowCount(0);
 
-        service.consulterTousLesPrets(1L).forEach(p -> {
+        service.consulterTousLesPrets(idReparateur).forEach(p -> {
             modele.addRow(new Object[] {
                 p.getIdPret(),
                 p.getIdPreteur(),

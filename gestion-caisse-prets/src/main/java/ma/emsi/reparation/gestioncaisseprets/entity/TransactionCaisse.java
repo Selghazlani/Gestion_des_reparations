@@ -17,32 +17,36 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class TransactionCaisse {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Long idTransaction;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long idTransaction;
 
-	@Column(nullable = false, precision = 12, scale = 2)
-	private BigDecimal montant;
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal montant;
 
-	@Enumerated(EnumType.STRING)
-	@Column(nullable = false)
-	private TypeTransaction typeTransaction;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private TypeTransaction typeTransaction;
 
-	private String description;
+    private String description;
 
-	@Column(nullable = false)
-	private LocalDateTime dateTransaction;
+    @Column(nullable = false)
+    private LocalDateTime dateTransaction;
 
-	@Column(name = "id_caisse", nullable = false)
-	private Long idCaisse;
+    @Column(name = "id_caisse", nullable = false)
+    private Long idCaisse;
 
-	@Column(name = "id_pret")
-	private Long idPret;
+    @Column(name = "id_pret")
+    private Long idPret;
 
-	@PrePersist
-	public void initialiserDateTransaction() {
-		if (dateTransaction == null) {
-			dateTransaction = LocalDateTime.now();
-		}
-	}
+    // Référence au ticket à l'origine du paiement
+    @Column(name = "id_ticket")
+    private Long idTicket;
+
+    @PrePersist
+    public void initialiserDateTransaction() {
+        if (dateTransaction == null) {
+            dateTransaction = LocalDateTime.now();
+        }
+    }
 }

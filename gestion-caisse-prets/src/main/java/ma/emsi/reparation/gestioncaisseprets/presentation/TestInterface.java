@@ -18,7 +18,7 @@ public class TestInterface {
             frame.setSize(900, 600);
             frame.setLocationRelativeTo(null);
 
-            frame.setContentPane(new AccueilCaissePanel());
+            frame.setContentPane(new AccueilCaissePanel(1L));
 
             frame.setVisible(true);
         });

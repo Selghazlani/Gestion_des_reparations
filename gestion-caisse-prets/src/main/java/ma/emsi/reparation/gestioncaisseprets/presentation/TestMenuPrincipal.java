@@ -15,7 +15,7 @@ public class TestMenuPrincipal {
             frame.setSize(1100, 700);
             frame.setLocationRelativeTo(null);
 
-            frame.setContentPane(new MenuPrincipalPanel());
+            frame.setContentPane(new MenuPrincipalPanel(1L));
 
             frame.setVisible(true);
         });

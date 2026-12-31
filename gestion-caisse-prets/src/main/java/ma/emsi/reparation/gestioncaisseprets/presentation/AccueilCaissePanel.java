@@ -9,205 +9,188 @@ import java.math.BigDecimal;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableModel;
+
 import ma.emsi.reparation.gestioncaisseprets.service.ConsultationService;
-import javax.swing.JOptionPane;
 import ma.emsi.reparation.gestioncaisseprets.service.CaisseService;
+
 public class AccueilCaissePanel extends JPanel {
 
-	private JLabel lblSolde;
-	private DefaultTableModel modele;
-	public AccueilCaissePanel() {
+    private JLabel lblSolde;
+    private DefaultTableModel modele;
+    private Long idReparateur;
 
-		setLayout(new BorderLayout(15, 15));
-		setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+    public AccueilCaissePanel(Long idReparateur) {
 
-		JLabel titre = new JLabel(
-				"Tableau de bord - Ma caisse",
-				SwingConstants.CENTER
-				);
-		titre.setFont(new Font("Arial", Font.BOLD, 24));
-		add(titre, BorderLayout.NORTH);
+        if (idReparateur == null) {
+            throw new IllegalArgumentException("L'identifiant du réparateur est obligatoire.");
+        }
 
-		JPanel centre = new JPanel(new GridLayout(3, 1, 10, 15));
+        this.idReparateur = idReparateur;
 
-		// Solde réel depuis la base de données
-		JPanel panelSolde = new JPanel();
+        setLayout(new BorderLayout(15, 15));
+        setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
-		lblSolde = new JLabel();
-		lblSolde.setFont(new Font("Arial", Font.BOLD, 20));
+        JLabel titre = new JLabel(
+                "Tableau de bord - Ma caisse",
+                SwingConstants.CENTER
+        );
+        titre.setFont(new Font("Arial", Font.BOLD, 24));
+        add(titre, BorderLayout.NORTH);
 
-		try {
-			ConsultationService consultation = new ConsultationService();
-			lblSolde.setText(
-					"Solde actuel : " + consultation.consulterSolde(1L) + " DH"
-					);
-		} catch (Exception e) {
-			lblSolde.setText("Impossible de charger le solde.");
-			e.printStackTrace();
-		}
+        JPanel centre = new JPanel(new GridLayout(3, 1, 10, 15));
 
-		panelSolde.add(lblSolde);
-		centre.add(panelSolde);
+        // Solde réel depuis la base de données
+        JPanel panelSolde = new JPanel();
 
-		// Boutons
-		JPanel panelBoutons = new JPanel();
+        lblSolde = new JLabel();
+        lblSolde.setFont(new Font("Arial", Font.BOLD, 20));
 
-		JButton btnRecette = new JButton("Ajouter une recette");
-		btnRecette.addActionListener(e -> {
+        try {
+            ConsultationService consultation = new ConsultationService();
 
-			String montantSaisi = JOptionPane.showInputDialog(
-					this,
-					"Entrez le montant de la recette :"
-					);
+            lblSolde.setText(
+                    "Solde actuel : " + consultation.consulterSolde(idReparateur) + " DH"
+            );
 
-			if (montantSaisi == null || montantSaisi.trim().isEmpty()) {
-				return;
-			}
+        } catch (Exception e) {
+            lblSolde.setText("Impossible de charger le solde.");
+            e.printStackTrace();
+        }
 
-			String description = JOptionPane.showInputDialog(
-					this,
-					"Entrez une description :"
-					);
+        panelSolde.add(lblSolde);
+        centre.add(panelSolde);
 
-			if (description == null) {
-				return;
-			}
+        // Bouton pour enregistrer une dépense
+        JPanel panelBoutons = new JPanel();
 
-			try {
-				BigDecimal montant = new BigDecimal(montantSaisi);
+        JButton btnDepense = new JButton("Enregistrer une dépense");
 
-				CaisseService service = new CaisseService();
+        btnDepense.addActionListener(e -> {
 
-				service.ajouterRecette(1L, montant, description);
+            String montantSaisi = JOptionPane.showInputDialog(
+                    this,
+                    "Entrez le montant de la dépense :"
+            );
 
-				JOptionPane.showMessageDialog(
-						this,
-						"Recette enregistrée avec succès !"
+            if (montantSaisi == null || montantSaisi.trim().isEmpty()) {
+                return;
+            }
 
-						);
-				actualiserDonnees();
-			} catch (NumberFormatException ex) {
+            String description = JOptionPane.showInputDialog(
+                    this,
+                    "Entrez une description :"
+            );
 
-				JOptionPane.showMessageDialog(
-						this,
-						"Veuillez saisir un montant valide."
-						);
+            if (description == null || description.trim().isEmpty()) {
+                return;
+            }
 
-			} catch (Exception ex) {
+            try {
+                BigDecimal montant = new BigDecimal(montantSaisi);
 
-				JOptionPane.showMessageDialog(
-						this,
-						"Erreur : " + ex.getMessage()
-						);
-			}
-		});
-		JButton btnDepense = new JButton("Enregistrer une dépense");
-		btnDepense.addActionListener(e -> {
+                CaisseService service = new CaisseService();
 
-			String montantSaisi = JOptionPane.showInputDialog(
-					this, "Entrez le montant de la dépense :"
-					);
+                service.enregistrerDepense(idReparateur, montant, description);
 
-			if (montantSaisi == null || montantSaisi.trim().isEmpty()) {
-				return;
-			}
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Dépense enregistrée avec succès !"
+                );
 
-			String description = JOptionPane.showInputDialog(
-					this, "Entrez une description :"
-					);
+                actualiserDonnees();
 
-			if (description == null) {
-				return;
-			}
+            } catch (NumberFormatException ex) {
 
-			try {
-				BigDecimal montant = new BigDecimal(montantSaisi);
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Veuillez saisir un montant valide."
+                );
 
-				CaisseService service = new CaisseService();
+            } catch (Exception ex) {
 
-				service.enregistrerDepense(1L, montant, description);
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Erreur : " + ex.getMessage()
+                );
+            }
+        });
 
-				JOptionPane.showMessageDialog(
-						this, "Dépense enregistrée avec succès !"
-						);
+        panelBoutons.add(btnDepense);
+        centre.add(panelBoutons);
 
-				actualiserDonnees();
+        // Tableau des transactions
+        String[] colonnes = {
+                "Date", "Type", "Montant", "Description"
+        };
 
-			} catch (NumberFormatException ex) {
+        modele = new DefaultTableModel(colonnes, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
 
-				JOptionPane.showMessageDialog(
-						this, "Veuillez saisir un montant valide."
-						);
+        ConsultationService consultation = new ConsultationService();
 
-			} catch (Exception ex) {
+        consultation.consulterHistorique(idReparateur).forEach(t -> {
+            modele.addRow(new Object[] {
+                    t.getDateTransaction(),
+                    t.getTypeTransaction(),
+                    t.getMontant() + " DH",
+                    t.getDescription()
+            });
+        });
 
-				JOptionPane.showMessageDialog(
-						this, "Erreur : " + ex.getMessage()
-						);
-			}
-		});
-		panelBoutons.add(btnRecette);
-		panelBoutons.add(btnDepense);
+        JTable tableau = new JTable(modele);
 
-		centre.add(panelBoutons);
+        centre.add(new JScrollPane(tableau));
 
-		// Tableau des transactions
-		String[] colonnes = {
-				"Date", "Type", "Montant", "Description"
-		};
+        tableau.setFillsViewportHeight(true);
+        tableau.setRowHeight(25);
+        tableau.getTableHeader().setReorderingAllowed(false);
 
-		modele = new DefaultTableModel(colonnes, 0) {
-			@Override
-			public boolean isCellEditable(int row, int column) {
-				return false;
-			}
-		};
+        add(centre, BorderLayout.CENTER);
+    }
 
-		ConsultationService consultation = new ConsultationService();
+    private void actualiserDonnees() {
 
-		consultation.consulterHistorique(1L).forEach(t -> {
-			System.out.println("Transaction trouvée : " + t.getTypeTransaction());
-			modele.addRow(new Object[] {
-					t.getDateTransaction(),
-					t.getTypeTransaction(),
-					t.getMontant() + " DH",
-					t.getDescription()
-			});
-		});
-		System.out.println("Nombre de lignes : " + modele.getRowCount());
-		JTable tableau = new JTable(modele);
+        try {
+            ConsultationService consultation = new ConsultationService();
 
-		centre.add(new JScrollPane(tableau));
-		tableau.setFillsViewportHeight(true);
-		tableau.setRowHeight(25);
-		tableau.getTableHeader().setReorderingAllowed(false);
-		add(centre, BorderLayout.CENTER);
-	}
-	private void actualiserDonnees() {
+            // Actualiser le solde
+            lblSolde.setText(
+                "Solde actuel : " + consultation.consulterSolde(idReparateur) + " DH"
+            );
 
-		ConsultationService consultation = new ConsultationService();
+            // Vider le tableau
+            modele.setRowCount(0);
 
-		// Actualiser le solde
-		lblSolde.setText(
-				"Solde actuel : " + consultation.consulterSolde(1L) + " DH"
-				);
+            // Recharger les transactions
+            consultation.consulterHistorique(idReparateur).forEach(t -> {
+                modele.addRow(new Object[] {
+                    t.getDateTransaction(),
+                    t.getTypeTransaction(),
+                    t.getMontant() + " DH",
+                    t.getDescription()
+                });
+            });
 
-		// Vider le tableau
-		modele.setRowCount(0);
+        } catch (Exception e) {
 
-		// Recharger les transactions
-		consultation.consulterHistorique(1L).forEach(t -> {
-			modele.addRow(new Object[] {
-					t.getDateTransaction(),
-					t.getTypeTransaction(),
-					t.getMontant() + " DH",
-					t.getDescription()
-			});
-		});
-	}
+            JOptionPane.showMessageDialog(
+                this,
+                "Impossible d'actualiser les données : " + e.getMessage(),
+                "Erreur",
+                JOptionPane.ERROR_MESSAGE
+            );
+
+            e.printStackTrace();
+        }
+    }
 }

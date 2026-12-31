@@ -55,12 +55,13 @@ public class TestErreurs {
 
                 try {
 
-                    remboursementService.rembourser(
-                        pret.getIdPret(),
-                        pret.getMontantRestant().add(
-                            new BigDecimal("100.00")
-                        )
-                    );
+                	remboursementService.rembourser(
+                		    pret.getIdPret(),
+                		    pret.getIdEmprunteur(),
+                		    pret.getMontantRestant().add(
+                		        new BigDecimal("100.00")
+                		    )
+                		);
 
                     System.out.println(
                         "ERREUR : remboursement accepté."
@@ -88,10 +89,11 @@ public class TestErreurs {
                         && pretAvant.getMontantRestant()
                             .compareTo(BigDecimal.ZERO) > 0) {
 
-                    remboursementService.rembourser(
-                        pretAvant.getIdPret(),
-                        pretAvant.getMontantRestant()
-                    );
+                	remboursementService.rembourser(
+                		    pretAvant.getIdPret(),
+                		    pretAvant.getIdEmprunteur(),
+                		    pretAvant.getMontantRestant()
+                		);
 
                     System.out.println(
                         "Remboursement complet effectué."

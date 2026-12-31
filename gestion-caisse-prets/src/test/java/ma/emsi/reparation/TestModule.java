@@ -64,8 +64,10 @@ public class TestModule {
 					new RemboursementService();
 
 			remboursementService.rembourser(
-					pret.getIdPret(), new BigDecimal("150.00")
-					);
+			        pret.getIdPret(),
+			        2L,
+			        new BigDecimal("150.00")
+			);
 
 			// 4. Afficher les résultats
 			ConsultationService consultation =
