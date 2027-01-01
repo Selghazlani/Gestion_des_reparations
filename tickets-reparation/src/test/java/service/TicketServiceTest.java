@@ -222,4 +222,77 @@ class TicketServiceTest {
         assertEquals(0, service.consulterMesTickets(REP, StatutAppareil.TERMINE).size());
         assertEquals(2, service.listerTous().size());
     }
+
+    // ---------- Lien avec la caisse du réparateur ----------
+
+    /** Recettes reçues par la « caisse » : id réparateur | montant | description. */
+    private final List<String> recettes = new java.util.ArrayList<>();
+
+    private TicketService serviceAvecCaisse() {
+        return new TicketService(new TicketDaoMemoire(), new GenerateurCodeSuivi(),
+                (idReparateur, montant, description) -> recettes.add(idReparateur + "|" + montant + "|" + description));
+    }
+
+    @Test
+    void avanceEtPaiementsVontDansLaCaisseDuReparateurDuTicket() {
+        TicketService s = serviceAvecCaisse();
+        Ticket t = s.creerTicket(new Client("Benali", "Ahmed", "0612345678"), 7L, List.of(PC),
+                new BigDecimal("500"), new BigDecimal("100"));
+        s.enregistrerPaiement(t.getCodeSuivi(), new BigDecimal("150"));
+        assertEquals(2, recettes.size());
+        assertEquals("7|100|Avance ticket " + t.getCodeSuivi(), recettes.get(0));
+        assertEquals("7|150|Paiement ticket " + t.getCodeSuivi(), recettes.get(1));
+    }
+
+    @Test
+    void sansAvancePasDeRecetteEtPaiementRefuseNeTouchePasLaCaisse() {
+        TicketService s = serviceAvecCaisse();
+        Ticket t = s.creerTicket(new Client("Benali", "Ahmed", "0612345678"), 7L, List.of(PC),
+                new BigDecimal("500"), BigDecimal.ZERO);
+        assertThrows(IllegalArgumentException.class,
+                () -> s.enregistrerPaiement(t.getCodeSuivi(), new BigDecimal("1000")));
+        assertTrue(recettes.isEmpty(), recettes.toString());
+    }
+
+    // ---------- Cohérence paiement / recette ----------
+
+    private TicketService serviceCaisseEnPanne() {
+        return new TicketService(new TicketDaoMemoire(), new GenerateurCodeSuivi(),
+                (idReparateur, montant, description) -> { throw new IllegalStateException("caisse introuvable"); });
+    }
+
+    @Test
+    void paiementAnnuleSiLaCaisseEchoue() {
+        TicketService s = serviceCaisseEnPanne();
+        Ticket t = s.creerTicket(new Client("Benali", "Ahmed", "0612345678"), 7L, List.of(PC),
+                new BigDecimal("500"), BigDecimal.ZERO);
+        assertThrows(IllegalStateException.class, () -> s.enregistrerPaiement(t.getCodeSuivi(), new BigDecimal("200")));
+        Ticket relu = s.rechercherParCode(t.getCodeSuivi());
+        assertEquals(0, relu.getMontantPaye().compareTo(BigDecimal.ZERO), "montantPaye doit rester à 0");
+        assertEquals(0, relu.getCoutTotal().compareTo(new BigDecimal("500")), "coutTotal inchangé");
+    }
+
+    @Test
+    void avanceNonCompteeSiLaCaisseEchoue() {
+        TicketService s = serviceCaisseEnPanne();
+        assertThrows(IllegalStateException.class, () -> s.creerTicket(new Client("Benali", "Ahmed", "0612345678"),
+                7L, List.of(PC), new BigDecimal("500"), new BigDecimal("100")));
+        Ticket cree = s.listerTous().get(0);
+        assertEquals(0, cree.getMontantPaye().compareTo(BigDecimal.ZERO), "avance non comptée");
+        assertEquals(0, cree.calculerMontantRestant().compareTo(new BigDecimal("500")));
+    }
+
+    @Test
+    void coutTotalEtMontantPayeMisAJourParLesPaiements() {
+        TicketService s = serviceAvecCaisse();
+        Ticket t = s.creerTicket(new Client("Benali", "Ahmed", "0612345678"), 7L, List.of(PC),
+                new BigDecimal("500"), new BigDecimal("100"));
+        s.enregistrerPaiement(t.getCodeSuivi(), new BigDecimal("150"));
+        s.enregistrerPaiement(t.getCodeSuivi(), new BigDecimal("250"));
+        Ticket relu = s.rechercherParCode(t.getCodeSuivi());
+        assertEquals(0, relu.getCoutTotal().compareTo(new BigDecimal("500")));
+        assertEquals(0, relu.getMontantPaye().compareTo(new BigDecimal("500")));
+        assertEquals(0, relu.calculerMontantRestant().signum());
+        assertEquals(3, recettes.size(), "avance + 2 paiements = 3 recettes");
+    }
 }

@@ -12,8 +12,8 @@ import service.TicketService;
 
 /**
  * Fenêtre de la partie « Tickets de réparation ».
- * INTÉGRATION : après la connexion (module d'Anas), ouvrir
- * {@code new GestionReparationsFrame(new TicketService(), reparateur.getIdReparateur(), "MySQL")}.
+ * INTÉGRATION : après la connexion (module gestion-authentification), ouvrir via
+ * {@code GestionReparationsApp.ouvrir(reparateur.getId(), new CaisseService()::ajouterRecette)}.
  */
 public class GestionReparationsFrame extends JFrame {
 

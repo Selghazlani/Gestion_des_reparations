@@ -147,6 +147,17 @@ public class Ticket {
         montantPaye = montantPaye.add(montant);
     }
 
+    /**
+     * Annule un paiement déjà compté (utilisé si la recette n'a pas pu être enregistrée
+     * dans la caisse, pour garder ticket et caisse cohérents).
+     */
+    public void annulerPaiement(BigDecimal montant) {
+        if (montant == null || montant.signum() <= 0 || montant.compareTo(montantPaye) > 0) {
+            throw new IllegalArgumentException("Montant à annuler invalide");
+        }
+        montantPaye = montantPaye.subtract(montant);
+    }
+
     public void definirCoutTotal(BigDecimal nouveauCout) {
         if (nouveauCout == null || nouveauCout.signum() < 0) {
             throw new IllegalArgumentException("Le coût total ne peut pas être négatif");

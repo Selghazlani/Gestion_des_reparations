@@ -1,9 +1,15 @@
-
 package dao;
 
 import org.hibernate.SessionFactory;
 import org.hibernate.cfg.Configuration;
 
+/**
+ * ANCIEN HibernateUtil du module, gardé temporairement à la demande du groupe.
+ * Le code du module utilise désormais le HibernateUtil partagé :
+ * ma.emsi.reparation.util.HibernateUtil (module gestion-commun).
+ * À supprimer une fois l'intégration terminée.
+ */
+@Deprecated
 public class HibernateUtil {
 
     private static final SessionFactory SESSION_FACTORY =

@@ -6,7 +6,7 @@ import java.util.Optional;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 
-import dao.HibernateUtil;
+import ma.emsi.reparation.util.HibernateUtil;
 import entity.Ticket;
 
 /**

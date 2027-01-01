@@ -3,7 +3,7 @@ package test;
 import java.math.BigDecimal;
 import java.util.List;
 
-import dao.HibernateUtil;
+import ma.emsi.reparation.util.HibernateUtil;
 import entity.Client;
 import entity.StatutAppareil;
 import entity.Ticket;

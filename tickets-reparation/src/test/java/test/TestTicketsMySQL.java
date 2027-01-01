@@ -3,7 +3,7 @@ package test;
 import java.math.BigDecimal;
 import java.util.List;
 
-import dao.HibernateUtil;
+import ma.emsi.reparation.util.HibernateUtil;
 import entity.Appareil;
 import entity.Client;
 import entity.StatutAppareil;
@@ -48,10 +48,25 @@ public class TestTicketsMySQL {
             service.retirerAppareil(code, imprimante);
             verifier(service.rechercherParCode(code).getAppareils().size() == 2, "4b. Appareil retiré (2)");
 
-            // 5. Paiement
+            // 5. Paiement : coutTotal et montantPaye relus depuis MySQL
             service.enregistrerPaiement(code, new BigDecimal("200"));
-            verifier(service.rechercherParCode(code).calculerMontantRestant().compareTo(new BigDecimal("350")) == 0,
-                    "5. Paiement enregistré, reste 350 DH");
+            Ticket apresPaiement = service.rechercherParCode(code);
+            verifier(apresPaiement.getCoutTotal().compareTo(new BigDecimal("850")) == 0
+                    && apresPaiement.getMontantPaye().compareTo(new BigDecimal("500")) == 0
+                    && apresPaiement.calculerMontantRestant().compareTo(new BigDecimal("350")) == 0,
+                    "5. Paiement enregistré en base : coût 850, payé 500, reste 350 DH");
+
+            // 5b. Cohérence : si la caisse échoue, le paiement n'est pas compté en base
+            TicketService caisseEnPanne = new TicketService(
+                    (idReparateur, montant, description) -> { throw new IllegalStateException("caisse introuvable"); });
+            boolean refuse = false;
+            try {
+                caisseEnPanne.enregistrerPaiement(code, new BigDecimal("100"));
+            } catch (IllegalStateException attendu) {
+                refuse = true;
+            }
+            verifier(refuse && service.rechercherParCode(code).getMontantPaye().compareTo(new BigDecimal("500")) == 0,
+                    "5b. Caisse en échec → paiement refusé, toujours 500 DH payés en base");
 
             // 6. Tickets du réparateur
             verifier(!service.consulterMesTickets(1L, null).isEmpty(), "6. « Mes tickets » du réparateur 1 trouvés");

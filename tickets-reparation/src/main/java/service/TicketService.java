@@ -20,16 +20,30 @@ public class TicketService {
 
     private final TicketDao ticketDao;
     private final GenerateurCodeSuivi generateur;
+    private final EnregistreurRecette caisse;
 
-    /** Utilisation normale : accès MySQL via TicketDao (Hibernate). */
+    /** Accès MySQL, sans caisse branchée. */
     public TicketService() {
-        this(new TicketDao(), new GenerateurCodeSuivi());
+        this(EnregistreurRecette.AUCUNE);
+    }
+
+    /**
+     * Utilisation normale dans le projet complet : accès MySQL + caisse du réparateur.
+     * Exemple : new TicketService(new CaisseService()::ajouterRecette)
+     */
+    public TicketService(EnregistreurRecette caisse) {
+        this(new TicketDao(), new GenerateurCodeSuivi(), caisse);
     }
 
     /** Pour les tests : on peut passer un DAO en mémoire et un générateur contrôlé. */
     public TicketService(TicketDao ticketDao, GenerateurCodeSuivi generateur) {
+        this(ticketDao, generateur, EnregistreurRecette.AUCUNE);
+    }
+
+    public TicketService(TicketDao ticketDao, GenerateurCodeSuivi generateur, EnregistreurRecette caisse) {
         this.ticketDao = Objects.requireNonNull(ticketDao);
         this.generateur = Objects.requireNonNull(generateur);
+        this.caisse = Objects.requireNonNull(caisse);
     }
 
     /** Données saisies pour un appareil dans le formulaire. */
@@ -52,7 +66,22 @@ public class TicketService {
         for (SaisieAppareil s : appareils) {
             ticket.ajouterAppareil(s.versAppareil());
         }
-        return ticketDao.enregistrer(ticket);
+        Ticket enregistre = ticketDao.enregistrer(ticket);
+        // L'avance versée entre dans la caisse du réparateur associé au ticket
+        BigDecimal avanceVersee = enregistre.getMontantPaye();
+        if (avanceVersee.signum() > 0) {
+            try {
+                caisse.ajouterRecette(enregistre.getReparateurId(), avanceVersee, "Avance ticket " + code);
+            } catch (RuntimeException e) {
+                // Opération cohérente : pas de recette en caisse → l'avance n'est pas comptée non plus
+                enregistre.annulerPaiement(avanceVersee);
+                ticketDao.enregistrer(enregistre);
+                throw new IllegalStateException("Ticket " + code + " créé, mais l'avance de " + avanceVersee
+                        + " DH n'a pas pu être enregistrée dans la caisse : " + e.getMessage()
+                        + ". L'avance n'a pas été comptée, encaissez-la à nouveau.", e);
+            }
+        }
+        return enregistre;
     }
 
     public Ticket ajouterAppareil(String codeSuivi, SaisieAppareil saisie) {
@@ -94,10 +123,31 @@ public class TicketService {
         return ticketDao.enregistrer(t);
     }
 
+    /**
+     * Encaisse un paiement client : met à jour montantPaye du ticket ET crée une recette
+     * dans la caisse du réparateur associé au ticket.
+     *
+     * Opération cohérente : soit les deux sont enregistrés, soit aucun.
+     *   1. le montant est vérifié (positif, pas plus que le reste à payer) ;
+     *   2. le ticket est enregistré avec le nouveau montantPaye ;
+     *   3. la recette est ajoutée à la caisse ;
+     *   4. si la caisse refuse ou échoue, le paiement est retiré du ticket (compensation)
+     *      et l'erreur est remontée : rien n'est compté.
+     */
     public Ticket enregistrerPaiement(String codeSuivi, BigDecimal montant) {
         Ticket t = rechercherParCode(codeSuivi);
-        t.enregistrerPaiement(montant);
-        return ticketDao.enregistrer(t);
+        t.enregistrerPaiement(montant);                       // 1. validation
+        Ticket enregistre = ticketDao.enregistrer(t);         // 2. ticket
+        try {
+            caisse.ajouterRecette(enregistre.getReparateurId(), montant,   // 3. caisse
+                    "Paiement ticket " + enregistre.getCodeSuivi());
+        } catch (RuntimeException e) {
+            enregistre.annulerPaiement(montant);              // 4. compensation
+            ticketDao.enregistrer(enregistre);
+            throw new IllegalStateException("Paiement non enregistré : la caisse a refusé la recette ("
+                    + e.getMessage() + "). Le ticket n'a pas été modifié.", e);
+        }
+        return enregistre;
     }
 
     public Ticket modifierCoutTotal(String codeSuivi, BigDecimal nouveauCout) {

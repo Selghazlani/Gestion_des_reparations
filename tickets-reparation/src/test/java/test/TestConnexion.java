@@ -1,6 +1,6 @@
 package test;
 
-import dao.HibernateUtil;
+import ma.emsi.reparation.util.HibernateUtil;
 
 /**
  * Vérifie la connexion à MySQL via Hibernate (lancer « docker compose up -d » avant).

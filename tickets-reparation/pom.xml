@@ -6,56 +6,44 @@
 
     <modelVersion>4.0.0</modelVersion>
 
-    <!--
-        Quand le pom.xml parent (racine de Gestion_des_reparations) sera en ligne,
-        décommenter ce bloc en reprenant son groupId / artifactId / version exacts,
-        puis supprimer les <version> des dépendances si le parent les gère.
-
     <parent>
         <groupId>ma.emsi.reparation</groupId>
         <artifactId>gestion-des-reparations</artifactId>
         <version>1.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
     </parent>
-    -->
 
-    <groupId>ma.emsi.reparation</groupId>
     <artifactId>tickets-reparation</artifactId>
-    <version>1.0-SNAPSHOT</version>
-    <name>Gestion des réparations — tickets + multi-appareils</name>
-
-    <properties>
-        <maven.compiler.release>17</maven.compiler.release>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    </properties>
+    <name>Tickets de réparation + multi-appareils</name>
 
     <dependencies>
 
-        <!-- Hibernate ORM -->
+        <!-- Configuration Hibernate commune (HibernateUtil + hibernate.cfg.xml) -->
+        <dependency>
+            <groupId>ma.emsi.reparation</groupId>
+            <artifactId>gestion-commun</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <!-- Versions gérées par le pom parent -->
         <dependency>
             <groupId>org.hibernate</groupId>
             <artifactId>hibernate-core</artifactId>
-            <version>5.6.15.Final</version>
         </dependency>
 
-        <!-- JPA API -->
         <dependency>
             <groupId>javax.persistence</groupId>
             <artifactId>javax.persistence-api</artifactId>
-            <version>2.2</version>
         </dependency>
 
-        <!-- MySQL Connector -->
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
-            <version>8.0.33</version>
         </dependency>
 
-        <!-- Lombok -->
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
-            <version>1.18.48</version>
             <scope>provided</scope>
         </dependency>
 
