@@ -15,7 +15,14 @@ public class CaisseService {
 
     // Créer automatiquement une caisse pour un nouveau réparateur
     
-public void creerCaisse(Long idReparateur) {
+
+public void creerCaisse(Session session, Long idReparateur) {
+
+    if (session == null || !session.isOpen()) {
+        throw new IllegalArgumentException(
+            "La session Hibernate est invalide."
+        );
+    }
 
     if (idReparateur == null || idReparateur <= 0) {
         throw new IllegalArgumentException(
@@ -23,44 +30,25 @@ public void creerCaisse(Long idReparateur) {
         );
     }
 
-    try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+    Caisse caisseExistante = session.createQuery(
+            "FROM Caisse c WHERE c.idReparateur = :id",
+            Caisse.class)
+            .setParameter("id", idReparateur)
+            .uniqueResult();
 
-        Transaction transaction = session.beginTransaction();
-
-        try {
-            Caisse caisseExistante = session.createQuery(
-                    "FROM Caisse c WHERE c.idReparateur = :id",
-                    Caisse.class)
-                    .setParameter("id", idReparateur)
-                    .uniqueResult();
-
-            if (caisseExistante != null) {
-                throw new IllegalArgumentException(
-                    "Ce réparateur possède déjà une caisse."
-                );
-            }
-
-            Caisse nouvelleCaisse = new Caisse();
-            nouvelleCaisse.setIdReparateur(idReparateur);
-            nouvelleCaisse.setSoldeActuel(BigDecimal.ZERO);
-
-            session.save(nouvelleCaisse);
-
-            transaction.commit();
-
-        } catch (Exception e) {
-
-            if (transaction.isActive()) {
-                transaction.rollback();
-            }
-
-            throw new RuntimeException(
-                "Erreur lors de la création de la caisse : "
-                + e.getMessage(), e
-            );
-        }
+    if (caisseExistante != null) {
+        throw new IllegalArgumentException(
+            "Ce réparateur possède déjà une caisse."
+        );
     }
+
+    Caisse nouvelleCaisse = new Caisse();
+    nouvelleCaisse.setIdReparateur(idReparateur);
+    nouvelleCaisse.setSoldeActuel(BigDecimal.ZERO);
+
+    session.save(nouvelleCaisse);
 }
+
 
     public void ajouterRecette(Long idReparateur,
                                BigDecimal montant,
