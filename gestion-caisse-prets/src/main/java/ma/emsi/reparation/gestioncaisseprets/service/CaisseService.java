@@ -14,56 +14,53 @@ import ma.emsi.reparation.util.HibernateUtil;
 public class CaisseService {
 
     // Créer automatiquement une caisse pour un nouveau réparateur
-    public void creerCaisse(Long idReparateur) {
+    
+public void creerCaisse(Long idReparateur) {
 
-        if (idReparateur == null || idReparateur <= 0) {
-            throw new IllegalArgumentException(
-                "L'identifiant du réparateur est invalide."
-            );
-        }
+    if (idReparateur == null || idReparateur <= 0) {
+        throw new IllegalArgumentException(
+            "L'identifiant du réparateur est invalide."
+        );
+    }
 
-        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+    try (Session session = HibernateUtil.getSessionFactory().openSession()) {
 
-            Transaction transaction = session.beginTransaction();
+        Transaction transaction = session.beginTransaction();
 
-            try {
-                Caisse caisseExistante = session.createQuery(
-                        "FROM Caisse c WHERE c.idReparateur = :id",
-                        Caisse.class)
-                        .setParameter("id", idReparateur)
-                        .uniqueResult();
+        try {
+            Caisse caisseExistante = session.createQuery(
+                    "FROM Caisse c WHERE c.idReparateur = :id",
+                    Caisse.class)
+                    .setParameter("id", idReparateur)
+                    .uniqueResult();
 
-                if (caisseExistante != null) {
-                    throw new IllegalArgumentException(
-                        "Ce réparateur possède déjà une caisse."
-                    );
-                }
-
-                Caisse nouvelleCaisse = new Caisse();
-
-                nouvelleCaisse.setIdReparateur(idReparateur);
-                nouvelleCaisse.setSoldeActuel(BigDecimal.ZERO);
-                nouvelleCaisse.setDateCreation(
-                    java.time.LocalDateTime.now()
-                );
-
-                session.save(nouvelleCaisse);
-
-                transaction.commit();
-
-            } catch (Exception e) {
-
-                if (transaction.isActive()) {
-                    transaction.rollback();
-                }
-
-                throw new RuntimeException(
-                    "Erreur lors de la création de la caisse : "
-                    + e.getMessage(), e
+            if (caisseExistante != null) {
+                throw new IllegalArgumentException(
+                    "Ce réparateur possède déjà une caisse."
                 );
             }
+
+            Caisse nouvelleCaisse = new Caisse();
+            nouvelleCaisse.setIdReparateur(idReparateur);
+            nouvelleCaisse.setSoldeActuel(BigDecimal.ZERO);
+
+            session.save(nouvelleCaisse);
+
+            transaction.commit();
+
+        } catch (Exception e) {
+
+            if (transaction.isActive()) {
+                transaction.rollback();
+            }
+
+            throw new RuntimeException(
+                "Erreur lors de la création de la caisse : "
+                + e.getMessage(), e
+            );
         }
     }
+}
 
     public void ajouterRecette(Long idReparateur,
                                BigDecimal montant,
