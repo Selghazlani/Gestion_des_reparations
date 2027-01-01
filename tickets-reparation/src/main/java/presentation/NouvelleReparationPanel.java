@@ -30,7 +30,7 @@ import entity.Ticket;
 import service.TicketService;
 import service.TicketService.SaisieAppareil;
 
-/** Écran 1 : formulaire « Nouvelle réparation » (un client + N appareils + coût et avance). */
+/** Écran 1 : formulaire « Nouvelle réparation » (un client + N appareils avec leur prix + avance). */
 class NouvelleReparationPanel extends JPanel {
 
     private final TicketService service;
@@ -40,7 +40,7 @@ class NouvelleReparationPanel extends JPanel {
     private final JTextField nom = new JTextField(16);
     private final JTextField prenom = new JTextField(16);
     private final JTextField telephone = new JTextField(14);
-    private final JTextField coutTotal = new JTextField(10);
+    private final JLabel coutTotal = new JLabel(UiUtils.dh(BigDecimal.ZERO));
     private final JTextField avance = new JTextField(10);
     private final SaisieAppareilPanel formulaireAppareil = new SaisieAppareilPanel();
     private final ModeleAppareilsSaisis modele = new ModeleAppareilsSaisis();
@@ -68,7 +68,8 @@ class NouvelleReparationPanel extends JPanel {
 
         JPanel paiement = new JPanel(new FlowLayout(FlowLayout.LEFT));
         paiement.setBorder(BorderFactory.createTitledBorder("Paiement"));
-        paiement.add(new JLabel("Coût total estimé (DH) :"));
+        paiement.add(new JLabel("Coût total (somme des appareils) :"));
+        coutTotal.setFont(coutTotal.getFont().deriveFont(Font.BOLD));
         paiement.add(coutTotal);
         paiement.add(new JLabel("   Avance versée (DH) :"));
         paiement.add(avance);
@@ -95,7 +96,7 @@ class NouvelleReparationPanel extends JPanel {
         JButton retirer = new JButton("Retirer l'appareil sélectionné");
         retirer.addActionListener(e -> {
             int l = tableAppareils.getSelectedRow();
-            if (l >= 0) modele.retirer(l);
+            if (l >= 0) { modele.retirer(l); majTotal(); }
         });
         JButton reinitialiser = new JButton("Réinitialiser");
         reinitialiser.addActionListener(e -> reinitialiser());
@@ -119,6 +120,7 @@ class NouvelleReparationPanel extends JPanel {
                     .anyMatch(a -> a.numeroSerie().equalsIgnoreCase(s.numeroSerie()));
             if (doublon) throw new IllegalArgumentException("Ce n° de série est déjà dans la liste");
             modele.ajouter(s);
+            majTotal();
             formulaireAppareil.vider();
         } catch (IllegalArgumentException ex) {
             UiUtils.erreur(this, ex);
@@ -131,9 +133,8 @@ class NouvelleReparationPanel extends JPanel {
                 throw new IllegalArgumentException("Ajoutez au moins un appareil (bouton « Ajouter l'appareil à la liste »)");
             }
             Client client = new Client(nom.getText(), prenom.getText(), telephone.getText());
-            BigDecimal cout = UiUtils.lireMontant(coutTotal.getText(), "Coût total");
             BigDecimal av = UiUtils.lireMontant(avance.getText(), "Avance");
-            Ticket t = service.creerTicket(client, reparateurConnecte, new ArrayList<>(modele.appareils), cout, av);
+            Ticket t = service.creerTicket(client, reparateurConnecte, new ArrayList<>(modele.appareils), av);
 
             Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(t.getCodeSuivi()), null);
             JLabel msg = new JLabel("<html>Ticket créé pour <b>" + t.getClient().nomComplet() + "</b> ("
@@ -153,16 +154,22 @@ class NouvelleReparationPanel extends JPanel {
         nom.setText("");
         prenom.setText("");
         telephone.setText("");
-        coutTotal.setText("");
         avance.setText("");
         formulaireAppareil.vider();
         modele.vider();
+        majTotal();
         nom.requestFocusInWindow();
+    }
+
+    /** Affiche la somme des prix des appareils de la liste. */
+    private void majTotal() {
+        coutTotal.setText(UiUtils.dh(modele.appareils.stream()
+                .map(SaisieAppareil::prix).reduce(BigDecimal.ZERO, BigDecimal::add)));
     }
 
     /** Appareils saisis mais pas encore enregistrés. */
     private static class ModeleAppareilsSaisis extends AbstractTableModel {
-        private static final String[] COLONNES = {"#", "Type", "Marque", "Modèle", "N° série", "Type de problème", "Problème signalé"};
+        private static final String[] COLONNES = {"#", "Type", "Marque", "Modèle", "N° série", "Type de problème", "Problème signalé", "Prix"};
         final List<SaisieAppareil> appareils = new ArrayList<>();
 
         void ajouter(SaisieAppareil s) { appareils.add(s); fireTableDataChanged(); }
@@ -183,7 +190,8 @@ class NouvelleReparationPanel extends JPanel {
                 case 3 -> s.modele();
                 case 4 -> s.numeroSerie();
                 case 5 -> s.typeProbleme();
-                default -> s.problemeSignale();
+                case 6 -> s.problemeSignale();
+                default -> UiUtils.dh(s.prix());
             };
         }
     }

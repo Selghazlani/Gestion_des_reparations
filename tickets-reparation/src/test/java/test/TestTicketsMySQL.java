@@ -23,11 +23,12 @@ public class TestTicketsMySQL {
 
             // 1. Création : 1 client + 2 appareils
             Ticket t = service.creerTicket(new Client("Benali", "Ahmed", "0612345678"), 1L,
-                    List.of(new SaisieAppareil("PC portable", "HP", "ProBook 450", "5CD123", "Carte mère", "Ne démarre pas"),
-                            new SaisieAppareil("Écran", "Dell", "P2422H", "CN0X1", "Écran / affichage", "Pas d'image")),
-                    new BigDecimal("850"), new BigDecimal("300"));
+                    List.of(new SaisieAppareil("PC portable", "HP", "ProBook 450", "5CD123", "Carte mère", "Ne démarre pas", new BigDecimal("600")),
+                            new SaisieAppareil("Écran", "Dell", "P2422H", "CN0X1", "Écran / affichage", "Pas d'image", new BigDecimal("250"))),
+                    new BigDecimal("300"));
             String code = t.getCodeSuivi();
             verifier(t.getIdTicket() != null, "1. Ticket créé, id MySQL = " + t.getIdTicket() + ", code = " + code);
+            verifier(t.getCoutTotal().compareTo(new BigDecimal("850")) == 0, "1b. Coût total = 600 + 250 = 850 DH");
 
             // 2. Relecture depuis la base
             Ticket lu = service.rechercherParCode(code);
@@ -42,11 +43,15 @@ public class TestTicketsMySQL {
 
             // 4. Ajout puis retrait d'un appareil (relation 1-N)
             Ticket avecImprimante = service.ajouterAppareil(code,
-                    new SaisieAppareil("Imprimante", "Canon", "G3411", "KJ88", "Autre", "Bourrage"));
+                    new SaisieAppareil("Imprimante", "Canon", "G3411", "KJ88", "Autre", "Bourrage", new BigDecimal("100")));
             String imprimante = avecImprimante.getAppareils().get(2).getIdAppareil();
-            verifier(service.rechercherParCode(code).getAppareils().size() == 3, "4a. Appareil ajouté (3)");
+            verifier(service.rechercherParCode(code).getAppareils().size() == 3
+                    && service.rechercherParCode(code).getCoutTotal().compareTo(new BigDecimal("950")) == 0,
+                    "4a. Appareil ajouté (3), total recalculé en base : 950 DH");
             service.retirerAppareil(code, imprimante);
-            verifier(service.rechercherParCode(code).getAppareils().size() == 2, "4b. Appareil retiré (2)");
+            verifier(service.rechercherParCode(code).getAppareils().size() == 2
+                    && service.rechercherParCode(code).getCoutTotal().compareTo(new BigDecimal("850")) == 0,
+                    "4b. Appareil retiré (2), total revenu à 850 DH");
 
             // 5. Paiement : coutTotal et montantPaye relus depuis MySQL
             service.enregistrerPaiement(code, new BigDecimal("200"));

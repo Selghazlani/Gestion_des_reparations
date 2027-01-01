@@ -17,9 +17,9 @@ import service.TicketService.SaisieAppareil;
 public class TestErreurs {
 
     private static final SaisieAppareil PC =
-            new SaisieAppareil("PC portable", "HP", "ProBook", "SN-ERR-1", "Carte mère", "Ne démarre pas");
+            new SaisieAppareil("PC portable", "HP", "ProBook", "SN-ERR-1", "Carte mère", "Ne démarre pas", new BigDecimal("300"));
     private static final SaisieAppareil ECRAN =
-            new SaisieAppareil("Écran", "Dell", "P2422H", "SN-ERR-2", "Écran / affichage", "Pas d'image");
+            new SaisieAppareil("Écran", "Dell", "P2422H", "SN-ERR-2", "Écran / affichage", "Pas d'image", new BigDecimal("200"));
 
     private static int ok = 0;
     private static int ko = 0;
@@ -31,27 +31,27 @@ public class TestErreurs {
             Client client = new Client("Erreurs", "Test", "0611223344");
 
             // Ticket de travail pour les cas suivants
-            Ticket t = service.creerTicket(client, 1L, List.of(PC), new BigDecimal("500"), new BigDecimal("100"));
+            Ticket t = service.creerTicket(client, 1L, List.of(PC), new BigDecimal("100"));
             String code = t.getCodeSuivi();
             String pc = t.getAppareils().get(0).getIdAppareil();
 
             verifierRefus("1. Ticket sans appareil",
-                    () -> service.creerTicket(new Client("A", "B", "0611223344"), 1L, List.of(), BigDecimal.ZERO, BigDecimal.ZERO));
+                    () -> service.creerTicket(new Client("A", "B", "0611223344"), 1L, List.of(), BigDecimal.ZERO));
 
             verifierRefus("2. Téléphone du client invalide",
                     () -> new Client("Benali", "Ahmed", "12ab"));
 
             verifierRefus("3. Avance supérieure au coût total",
                     () -> service.creerTicket(new Client("A", "B", "0611223344"), 1L, List.of(ECRAN),
-                            new BigDecimal("100"), new BigDecimal("200")));
+                            new BigDecimal("300")));
 
             verifierRefus("4. N° de série en double dans le même ticket",
                     () -> service.ajouterAppareil(code,
-                            new SaisieAppareil("PC portable", "HP", "", "sn-err-1", "Autre", "Doublon")));
+                            new SaisieAppareil("PC portable", "HP", "", "sn-err-1", "Autre", "Doublon", new BigDecimal("50"))));
 
             // Ticket entièrement payé : seule la règle de transition peut bloquer
             Ticket paye = service.creerTicket(new Client("Paye", "Test", "0611223344"), 1L, List.of(ECRAN),
-                    new BigDecimal("200"), new BigDecimal("200"));
+                    new BigDecimal("200"));
             verifierRefus("5. Transition interdite (En cours → Livré)",
                     () -> service.changerStatut(paye.getCodeSuivi(), paye.getAppareils().get(0).getIdAppareil(),
                             StatutAppareil.LIVRE, ""));

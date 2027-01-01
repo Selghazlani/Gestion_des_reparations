@@ -71,8 +71,12 @@ public class Ticket {
     @OrderBy("dateReception ASC")
     private List<Appareil> appareils = new ArrayList<>();
 
-    public Ticket(String codeSuivi, Client client, Long reparateurId, LocalDateTime dateCreation,
-                  BigDecimal coutTotal, BigDecimal montantPaye) {
+    /**
+     * Crée un ticket vide : coût total à 0 et rien de payé.
+     * Le coût total se calcule ensuite tout seul avec les prix des appareils ajoutés ;
+     * l'avance s'enregistre comme un paiement (TicketService.creerTicket).
+     */
+    public Ticket(String codeSuivi, Client client, Long reparateurId, LocalDateTime dateCreation) {
         this.codeSuivi = Objects.requireNonNull(codeSuivi, "codeSuivi");
         this.client = Objects.requireNonNull(client, "Le client est obligatoire");
         if (reparateurId == null || reparateurId <= 0) {
@@ -80,14 +84,8 @@ public class Ticket {
         }
         this.reparateurId = reparateurId;
         this.dateCreation = dateCreation == null ? LocalDateTime.now() : dateCreation;
-        definirCoutTotal(coutTotal == null ? BigDecimal.ZERO : coutTotal);
-        if (montantPaye == null || montantPaye.signum() < 0) {
-            throw new IllegalArgumentException("Le montant payé ne peut pas être négatif");
-        }
-        if (montantPaye.compareTo(this.coutTotal) > 0) {
-            throw new IllegalArgumentException("L'avance dépasse le coût total");
-        }
-        this.montantPaye = montantPaye;
+        this.coutTotal = BigDecimal.ZERO;
+        this.montantPaye = BigDecimal.ZERO;
     }
 
     // ---------------- Relation 1-N avec Appareil ----------------
@@ -106,6 +104,7 @@ public class Ticket {
         }
         appareil.rattacherA(this);
         appareils.add(appareil);
+        recalculerCoutTotal();
     }
 
     /** Retire un appareil encore en cours / bloqué ; un ticket garde toujours au moins un appareil. */
@@ -118,7 +117,9 @@ public class Ticket {
         if (appareils.size() == 1) {
             throw new IllegalStateException("Un ticket doit garder au moins un appareil (annulez le ticket à la place)");
         }
+        verifierNouveauTotal(calculerCoutTotal().subtract(a.getPrix()), "Retrait impossible");
         appareils.remove(a);
+        recalculerCoutTotal();
     }
 
     public Optional<Appareil> trouverAppareil(String appareilId) {
@@ -158,14 +159,27 @@ public class Ticket {
         montantPaye = montantPaye.subtract(montant);
     }
 
-    public void definirCoutTotal(BigDecimal nouveauCout) {
-        if (nouveauCout == null || nouveauCout.signum() < 0) {
-            throw new IllegalArgumentException("Le coût total ne peut pas être négatif");
+    /** Coût total = somme des prix des appareils, sauf ceux qui sont annulés. */
+    public BigDecimal calculerCoutTotal() {
+        return appareils.stream()
+                .filter(a -> a.getStatut() != StatutAppareil.ANNULE)
+                .map(Appareil::getPrix)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** Met à jour coutTotal (colonne en base) à partir des prix des appareils. */
+    void recalculerCoutTotal() {
+        BigDecimal total = calculerCoutTotal();
+        verifierNouveauTotal(total, "Opération impossible");
+        coutTotal = total;
+    }
+
+    /** Le total ne peut pas descendre sous ce que le client a déjà payé. */
+    void verifierNouveauTotal(BigDecimal nouveauTotal, String operation) {
+        if (montantPaye != null && nouveauTotal.compareTo(montantPaye) < 0) {
+            throw new IllegalStateException(operation + " : le nouveau total (" + nouveauTotal
+                    + " DH) serait inférieur au montant déjà payé (" + montantPaye + " DH)");
         }
-        if (montantPaye != null && nouveauCout.compareTo(montantPaye) < 0) {
-            throw new IllegalArgumentException("Le coût total ne peut pas être inférieur au montant déjà payé");
-        }
-        coutTotal = nouveauCout;
     }
 
     /**

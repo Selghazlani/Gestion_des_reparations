@@ -1,5 +1,6 @@
 package entity;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -70,6 +71,10 @@ public class Appareil {
     @Column(nullable = false, length = 500)
     private String problemeSignale;
 
+    /** Prix de la réparation de cet appareil (DH). Le total du ticket est la somme des prix. */
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal prix = BigDecimal.ZERO;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private StatutAppareil statut;
@@ -83,9 +88,9 @@ public class Appareil {
     private List<HistoriqueStatut> historique = new ArrayList<>();
 
     public Appareil(String type, String marque, String modele, String numeroSerie,
-                    String typeProbleme, String problemeSignale) {
+                    String typeProbleme, String problemeSignale, BigDecimal prix) {
         this.idAppareil = UUID.randomUUID().toString();
-        modifierInformations(type, marque, modele, numeroSerie, typeProbleme, problemeSignale);
+        modifierInformations(type, marque, modele, numeroSerie, typeProbleme, problemeSignale, prix);
         this.statut = StatutAppareil.EN_COURS;
         this.dateReception = LocalDateTime.now();
         historique.add(new HistoriqueStatut(this, null, StatutAppareil.EN_COURS, dateReception,
@@ -115,17 +120,29 @@ public class Appareil {
             throw new IllegalStateException("Transition interdite : " + statut.getLibelle()
                     + " → " + nouveau.getLibelle() + " (autorisé : " + statut.statutsSuivants() + ")");
         }
+        // Un appareil annulé sort du total du ticket : on vérifie avant de changer quoi que ce soit
+        if (nouveau == StatutAppareil.ANNULE && ticket != null) {
+            ticket.verifierNouveauTotal(ticket.calculerCoutTotal().subtract(prix), "Annulation impossible");
+        }
         historique.add(new HistoriqueStatut(this, statut, nouveau, LocalDateTime.now(), commentaire));
         statut = nouveau;
+        if (ticket != null) ticket.recalculerCoutTotal();
         return true;
     }
 
     /** Modifie les informations descriptives (interdit une fois l'appareil livré ou annulé). */
     public void modifierInformations(String type, String marque, String modele, String numeroSerie,
-                                     String typeProbleme, String problemeSignale) {
+                                     String typeProbleme, String problemeSignale, BigDecimal prix) {
         if (statut != null && statut.estFinal()) {
             throw new IllegalStateException("Appareil " + statut.getLibelle().toLowerCase()
                     + " : modification impossible");
+        }
+        if (prix == null || prix.signum() < 0) {
+            throw new IllegalArgumentException("Le prix de l'appareil doit être positif ou nul");
+        }
+        if (ticket != null) {
+            ticket.verifierNouveauTotal(ticket.calculerCoutTotal().subtract(this.prix).add(prix),
+                    "Modification du prix impossible");
         }
         this.type = obligatoire(type, "type");
         this.marque = obligatoire(marque, "marque");
@@ -133,6 +150,8 @@ public class Appareil {
         this.numeroSerie = numeroSerie == null ? "" : numeroSerie.trim();
         this.typeProbleme = obligatoire(typeProbleme, "type de problème");
         this.problemeSignale = obligatoire(problemeSignale, "problème signalé");
+        this.prix = prix;
+        if (ticket != null) ticket.recalculerCoutTotal();
     }
 
     private static String obligatoire(String valeur, String champ) {

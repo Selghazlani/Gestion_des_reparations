@@ -28,6 +28,7 @@ class SaisieAppareilPanel extends JPanel {
     private final JTextField numeroSerie = new JTextField(14);
     private final JComboBox<String> typeProbleme = new JComboBox<>(Appareil.TYPES_PROBLEME);
     private final JTextArea problemeSignale = new JTextArea(3, 30);
+    private final JTextField prix = new JTextField(8);
 
     SaisieAppareilPanel() {
         super(new GridBagLayout());
@@ -42,7 +43,7 @@ class SaisieAppareilPanel extends JPanel {
         c.fill = GridBagConstraints.HORIZONTAL;
         ligne(c, 0, "Type * :", type, "Marque * :", marque);
         ligne(c, 1, "Modèle :", modele, "N° de série :", numeroSerie);
-        ligne(c, 2, "Type de problème * :", typeProbleme, "", new JLabel());
+        ligne(c, 2, "Type de problème * :", typeProbleme, "Prix (DH) * :", prix);
         c.gridy = 3; c.gridx = 0; c.weightx = 0;
         add(new JLabel("Problème signalé * :"), c);
         c.gridx = 1; c.gridwidth = 3; c.weightx = 1;
@@ -63,8 +64,10 @@ class SaisieAppareilPanel extends JPanel {
         if (t.isEmpty()) throw new IllegalArgumentException("Le type d'appareil est obligatoire");
         if (marque.getText().isBlank()) throw new IllegalArgumentException("La marque est obligatoire");
         if (problemeSignale.getText().isBlank()) throw new IllegalArgumentException("Décrivez le problème signalé");
+        if (prix.getText().isBlank()) throw new IllegalArgumentException("Indiquez le prix de l'appareil");
         return new SaisieAppareil(t, marque.getText().trim(), modele.getText().trim(),
-                numeroSerie.getText().trim(), (String) typeProbleme.getSelectedItem(), problemeSignale.getText().trim());
+                numeroSerie.getText().trim(), (String) typeProbleme.getSelectedItem(), problemeSignale.getText().trim(),
+                UiUtils.lireMontant(prix.getText(), "Prix"));
     }
 
     void remplir(Appareil a) {
@@ -74,6 +77,7 @@ class SaisieAppareilPanel extends JPanel {
         numeroSerie.setText(a.getNumeroSerie());
         typeProbleme.setSelectedItem(a.getTypeProbleme());
         problemeSignale.setText(a.getProblemeSignale());
+        prix.setText(a.getPrix().toPlainString());
     }
 
     void vider() {
@@ -83,6 +87,7 @@ class SaisieAppareilPanel extends JPanel {
         numeroSerie.setText("");
         typeProbleme.setSelectedIndex(0);
         problemeSignale.setText("");
+        prix.setText("");
         marque.requestFocusInWindow();
     }
 }

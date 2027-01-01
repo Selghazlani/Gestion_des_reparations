@@ -382,7 +382,7 @@ class GestionStatutsPanel extends JPanel {
     }
 
     private static class ModeleAppareils extends AbstractTableModel {
-        private static final String[] COLONNES = {"Type", "Marque", "Modèle", "N° série", "Type de problème", "Problème signalé", "Statut"};
+        private static final String[] COLONNES = {"Type", "Marque", "Modèle", "N° série", "Type de problème", "Problème signalé", "Prix", "Statut"};
         final List<Appareil> appareils = new ArrayList<>();
 
         void charger(List<Appareil> l) { appareils.clear(); appareils.addAll(l); fireTableDataChanged(); }
@@ -390,7 +390,7 @@ class GestionStatutsPanel extends JPanel {
         @Override public int getRowCount() { return appareils.size(); }
         @Override public int getColumnCount() { return COLONNES.length; }
         @Override public String getColumnName(int c) { return COLONNES[c]; }
-        @Override public Class<?> getColumnClass(int c) { return c == 6 ? StatutAppareil.class : Object.class; }
+        @Override public Class<?> getColumnClass(int c) { return c == 7 ? StatutAppareil.class : Object.class; }
 
         @Override
         public Object getValueAt(int l, int c) {
@@ -402,6 +402,7 @@ class GestionStatutsPanel extends JPanel {
                 case 3 -> a.getNumeroSerie();
                 case 4 -> a.getTypeProbleme();
                 case 5 -> a.getProblemeSignale();
+                case 6 -> UiUtils.dh(a.getPrix());
                 default -> a.getStatut();
             };
         }

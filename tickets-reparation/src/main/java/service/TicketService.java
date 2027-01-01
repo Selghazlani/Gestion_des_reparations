@@ -48,23 +48,29 @@ public class TicketService {
 
     /** Données saisies pour un appareil dans le formulaire. */
     public record SaisieAppareil(String type, String marque, String modele, String numeroSerie,
-                                 String typeProbleme, String problemeSignale) {
+                                 String typeProbleme, String problemeSignale, BigDecimal prix) {
         Appareil versAppareil() {
-            return new Appareil(type, marque, modele, numeroSerie, typeProbleme, problemeSignale);
+            return new Appareil(type, marque, modele, numeroSerie, typeProbleme, problemeSignale, prix);
         }
     }
 
     /** Crée un ticket avec un ou plusieurs appareils, génère le code de suivi et l'enregistre. */
     public Ticket creerTicket(Client client, Long reparateurId, List<SaisieAppareil> appareils,
-                              BigDecimal coutTotal, BigDecimal avance) {
+                              BigDecimal avance) {
         if (appareils == null || appareils.isEmpty()) {
             throw new IllegalArgumentException("Ajoutez au moins un appareil au ticket");
         }
         String code = generateur.genererUnique(ticketDao::existeCodeSuivi);
-        Ticket ticket = new Ticket(code, client, reparateurId, LocalDateTime.now(),
-                coutTotal, avance == null ? BigDecimal.ZERO : avance);
+        Ticket ticket = new Ticket(code, client, reparateurId, LocalDateTime.now());
         for (SaisieAppareil s : appareils) {
-            ticket.ajouterAppareil(s.versAppareil());
+            ticket.ajouterAppareil(s.versAppareil());   // le coût total se calcule au fur et à mesure
+        }
+        if (avance != null && avance.signum() > 0) {
+            if (avance.compareTo(ticket.getCoutTotal()) > 0) {
+                throw new IllegalArgumentException("L'avance (" + avance + " DH) dépasse le coût total ("
+                        + ticket.getCoutTotal() + " DH)");
+            }
+            ticket.enregistrerPaiement(avance);
         }
         Ticket enregistre = ticketDao.enregistrer(ticket);
         // L'avance versée entre dans la caisse du réparateur associé au ticket
@@ -104,7 +110,7 @@ public class TicketService {
         if (doublon) {
             throw new IllegalArgumentException("Le n° de série " + s.numeroSerie() + " est déjà dans ce ticket");
         }
-        a.modifierInformations(s.type(), s.marque(), s.modele(), s.numeroSerie(), s.typeProbleme(), s.problemeSignale());
+        a.modifierInformations(s.type(), s.marque(), s.modele(), s.numeroSerie(), s.typeProbleme(), s.problemeSignale(), s.prix());
         return ticketDao.enregistrer(t);
     }
 
@@ -148,12 +154,6 @@ public class TicketService {
                     + e.getMessage() + "). Le ticket n'a pas été modifié.", e);
         }
         return enregistre;
-    }
-
-    public Ticket modifierCoutTotal(String codeSuivi, BigDecimal nouveauCout) {
-        Ticket t = rechercherParCode(codeSuivi);
-        t.definirCoutTotal(nouveauCout);
-        return ticketDao.enregistrer(t);
     }
 
     /** Annule tous les appareils encore annulables du ticket. */
