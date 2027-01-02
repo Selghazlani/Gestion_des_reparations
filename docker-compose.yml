@@ -1,15 +1,25 @@
+<<<<<<< HEAD
 name: gestion-caisse-prets
 
+=======
+>>>>>>> integration-config
 services:
   mysql:
     image: mysql:8.0
     container_name: reparation-mysql
     restart: unless-stopped
     environment:
+<<<<<<< HEAD
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: gestion_reparation
       MYSQL_USER: ${MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+=======
+      MYSQL_DATABASE: gestion_reparation
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+>>>>>>> integration-config
     ports:
       - "3307:3306"
     volumes:
@@ -17,4 +27,7 @@ services:
 
 volumes:
   mysql_data:
+<<<<<<< HEAD
     name: gestion-caisse-prets_mysql_data
+=======
+>>>>>>> integration-config

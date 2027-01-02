@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Maven
 target/
 
@@ -16,3 +17,29 @@ target/
 !.env.example
 # Local Hibernate configuration (contains credentials)
 **/src/main/resources/hibernate.cfg.xml
+=======
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Hibernate configuration with local credentials
+**/hibernate.cfg.xml
+
+# Maven generated files
+**/target/
+
+# Eclipse generated files
+.classpath
+.project
+.settings/
+.metadata/
+
+# IntelliJ generated files
+.idea/
+*.iml
+
+# Compiled Java files
+*.class
+>>>>>>> integration-config
