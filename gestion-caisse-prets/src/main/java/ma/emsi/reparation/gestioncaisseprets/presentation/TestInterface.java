@@ -4,7 +4,6 @@ package ma.emsi.reparation.gestioncaisseprets.presentation;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
-import ma.emsi.reparation.util.HibernateUtil;
 
 public class TestInterface {
 
