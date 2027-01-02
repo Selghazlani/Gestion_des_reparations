@@ -1,24 +1,15 @@
 package ma.emsi.reparation.portailclient.service;
 
-import javax.persistence.EntityManager;
-
 import entity.Ticket;
-import ma.emsi.reparation.util.HibernateUtil;
+import ma.emsi.reparation.portailclient.dao.TicketDao;
 
 public class GestionPortail implements IGestionPortail {
 
+    private TicketDao dao = new TicketDao();
+
     @Override
     public Ticket rechercher(String code) throws Exception {
-        EntityManager em = HibernateUtil.getSessionFactory().openSession();
-        try {
-            return em.createQuery("from Ticket t where t.codeSuivi = :code", Ticket.class)
-                    .setParameter("code", code.trim().toUpperCase())
-                    .getResultList()
-                    .stream()
-                    .findFirst()
-                    .orElseThrow(() -> new Exception("Ticket n'existe pas !"));
-        } finally {
-            em.close();
-        }
+        return dao.trouverParCode(code.trim().toUpperCase())
+                .orElseThrow(() -> new Exception("Ticket n'existe pas !"));
     }
 }
