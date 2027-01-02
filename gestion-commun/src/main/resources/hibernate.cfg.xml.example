@@ -32,7 +32,11 @@
         <property name="hibernate.format_sql">true</property>
         <property name="hibernate.hbm2ddl.auto">validate</property>
 
-        <!-- Entity mappings will be added after module integration -->
+		<!-- Caisse module entities -->
+		<mapping class="ma.emsi.reparation.gestioncaisseprets.entity.Caisse"/>
+		<mapping class="ma.emsi.reparation.gestioncaisseprets.entity.Pret"/>
+		<mapping class="ma.emsi.reparation.gestioncaisseprets.entity.RemboursementPret"/>
+		<mapping class="ma.emsi.reparation.gestioncaisseprets.entity.TransactionCaisse"/>
 
     </session-factory>
 </hibernate-configuration>
